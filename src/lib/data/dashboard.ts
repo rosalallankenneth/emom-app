@@ -91,6 +91,13 @@ export async function getDashboardData(
     // Recent sessions show the fixed exercise program only.
     prisma.workoutSession.findMany({
       where: { userId, exercise: { not: "OTHER" } },
+      select: {
+        id: true,
+        workoutDate: true,
+        exercise: true,
+        durationMinutes: true,
+        repsPerMinute: true,
+      },
       orderBy: [
         { workoutDate: "desc" },
         { createdAt: "desc" },
@@ -133,6 +140,7 @@ export async function getDashboardData(
   }
 
   for (const session of periodRecords) {
+    if (!session.exercise) continue;
     const stats = statsByExercise.get(session.exercise);
 
     if (!stats) continue;

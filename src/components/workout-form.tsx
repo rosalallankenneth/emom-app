@@ -1,236 +1,151 @@
-
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-
+import { ChevronDown } from "lucide-react";
+import { submitWorkout } from "@/actions/workouts";
+import type { HistoryWorkout } from "@/lib/data/workouts";
 import {
-  createWorkout,
-  type WorkoutFormState,
-} from "../actions/workouts";
-import { ALL_EXERCISES } from "@/lib/exercises";
-import DatePickerField from "@/components/date-picker-field";
+  MAIN_MUSCLE_GROUPS, MINOR_MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup,
+} from "@/lib/muscle-groups";
+import { DURATION_OPTIONS, MAX_NOTE_LENGTH, MIN_DURATION } from "@/lib/workout-limits";
+import DatePickerField from "./date-picker-field";
 
-const initialState: WorkoutFormState = {
-  success: false,
-  message: "",
-};
-
-function getLocalDate(): string {
+function getLocalDate() {
   const now = new Date();
-  const offset = now.getTimezoneOffset() * 60_000;
-
-  return new Date(now.getTime() - offset)
-    .toISOString()
-    .slice(0, 10);
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    .toISOString().slice(0, 10);
 }
 
-const inputClass =
-  "w-full rounded-lg border border-default-300 bg-background px-3 py-2 text-sm outline-none focus:border-primary";
-
-const labelClass = "mb-1.5 block text-sm font-medium";
-
-type WorkoutFormProps = {
-  onSuccess?: (message: string) => void;
+type Props = {
+  workout?: HistoryWorkout;
+  onSuccess: (message: string) => void;
+  onCancel: () => void;
 };
 
-export default function WorkoutForm({
-  onSuccess,
-}: WorkoutFormProps) {
-  const [state, formAction, pending] = useActionState(
-    createWorkout,
-    initialState,
+export default function WorkoutForm({ workout, onSuccess, onCancel }: Props) {
+  const [state, action, pending] = useActionState(
+    submitWorkout.bind(null, workout?.id ?? null),
+    { success: false, message: "" },
   );
-
-  const onSuccessRef = useRef(onSuccess);
-
-  const [exercise, setExercise] = useState("PULL_UPS");
-  const [duration, setDuration] = useState(10);
-  const [workoutDate, setWorkoutDate] = useState("");
+  const [group, setGroup] = useState<MuscleGroup | null>(
+    workout ? workout.muscleGroup : MAIN_MUSCLE_GROUPS[0],
+  );
+  const [expanded, setExpanded] = useState(() =>
+    MINOR_MUSCLE_GROUPS.some(key => key === group),
+  );
+  const [date, setDate] = useState(() => workout?.workoutDate ?? getLocalDate());
+  const [duration, setDuration] = useState(workout?.durationMinutes ?? MIN_DURATION);
+  const [notes, setNotes] = useState(workout?.notes ?? "");
+  const moreId = useId();
+  const successRef = useRef(onSuccess);
 
   useEffect(() => {
-    onSuccessRef.current = onSuccess;
+    successRef.current = onSuccess;
   }, [onSuccess]);
 
   useEffect(() => {
-    if (state.success) {
-      onSuccessRef.current?.(state.message);
-    }
+    if (state.success) successRef.current(state.message);
   }, [state]);
 
-  useEffect(() => {
-    // The date is client-local; initializing it here avoids a server/client timezone mismatch.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWorkoutDate(getLocalDate());
-  }, []);
+  function option(key: MuscleGroup) {
+    return (
+      <label key={key} className="min-w-0 flex-[1_0_28%] cursor-pointer sm:flex-1">
+        <input
+          type="radio"
+          name="muscleGroup"
+          className="peer sr-only"
+          value={key}
+          checked={group === key}
+          onChange={() => setGroup(key)}
+          required
+        />
+        <span className="flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-1 py-2 text-center text-xs font-medium transition-colors hover:border-brand/70 peer-checked:border-brand peer-checked:bg-brand peer-checked:font-semibold peer-checked:text-brand-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface">
+          {MUSCLE_GROUP_LABELS[key]}
+        </span>
+      </label>
+    );
+  }
 
+  const selectedMinor = MINOR_MUSCLE_GROUPS.find(key => key === group);
   return (
-    <form
-      action={formAction}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      {/* The only scrollable area in the modal. */}
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-6 py-5">
-        <div>
-          <label className={labelClass} htmlFor="exercise">
-            Exercise
-          </label>
-
-          <select
-            id="exercise"
-            name="exercise"
-            value={exercise}
-            onChange={(event) => setExercise(event.target.value)}
-            className={inputClass}
-            required
-          >
-            {ALL_EXERCISES.map((item) => (
-              <option key={item.value} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {exercise === "OTHER" && (
-          <div>
-            <label className={labelClass} htmlFor="customExerciseName">
-              Exercise name
-            </label>
-            <input
-              id="customExerciseName"
-              name="customExerciseName"
-              type="text"
-              maxLength={100}
-              required
-              className={inputClass}
-              placeholder="e.g. Cycling"
-            />
+    <form action={action} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 pt-1 sm:px-6">
+        <fieldset className="min-w-0">
+          <legend className="sr-only">Muscle group</legend>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span aria-hidden="true" className="text-sm font-medium">Muscle group</span>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={moreId}
+              onClick={() => setExpanded(open => !open)}
+              className="flex min-h-8 items-center gap-1 rounded-lg px-1 text-muted hover:text-foreground"
+            >
+              <span className="text-xs font-medium">
+                {expanded ? "Fewer groups" : "More groups"}
+              </span>
+              <ChevronDown size={15} className={expanded ? "rotate-180" : ""} aria-hidden />
+            </button>
           </div>
-        )}
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <label className={labelClass} htmlFor="workoutDate">
-              Workout date
-            </label>
-
-            <DatePickerField
-              name="workoutDate"
-              value={workoutDate}
-              onChange={setWorkoutDate}
-              required
-            />
+          <div className="flex flex-wrap gap-2">{MAIN_MUSCLE_GROUPS.map(option)}</div>
+          <div id={moreId} hidden={!expanded && !selectedMinor} className="mt-2">
+            <div className="flex flex-wrap gap-2">
+              {expanded ? MINOR_MUSCLE_GROUPS.map(option) : selectedMinor && option(selectedMinor)}
+            </div>
           </div>
+          {(expanded || group === "MULTIPLE") && (
+            <p className="mt-2 text-xs leading-5 text-muted">
+              Choose Multiple for a mixed or full-body session, such as a circuit.
+            </p>
+          )}
+        </fieldset>
 
-          <div>
-            <label className={labelClass} htmlFor="durationMinutes">
-              Duration
-            </label>
-
+        <div className="grid grid-cols-[1.1fr_1fr] gap-2 sm:grid-cols-2 sm:gap-4">
+          <div className="min-w-0 space-y-2">
+            <p className="text-sm font-medium">Workout date</p>
+            <DatePickerField name="workoutDate" value={date} onChange={setDate} required />
+          </div>
+          <label className="block min-w-0 text-sm font-medium">
+            Duration
             <select
-              id="durationMinutes"
               name="durationMinutes"
               value={duration}
-              onChange={(event) =>
-                setDuration(Number(event.target.value))
-              }
-              className={inputClass}
+              onChange={event => setDuration(Number(event.target.value))}
+              className="mt-2 h-11 w-full rounded-xl border border-border bg-background px-1 text-xs! focus:border-brand min-[380px]:px-2 min-[380px]:text-sm! sm:px-3"
+              required
             >
-              {Array.from({ length: 21 }, (_, index) => index + 10).map(
-                (minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} minutes
-                  </option>
-                ),
-              )}
+              {DURATION_OPTIONS.map(minutes => (
+                <option key={minutes} value={minutes}>{minutes} minutes</option>
+              ))}
             </select>
-          </div>
+          </label>
         </div>
 
-        <div>
-          <label className={labelClass} htmlFor="repsPerMinute">
-            Reps per minute
-          </label>
-
-          <input
-            id="repsPerMinute"
-            name="repsPerMinute"
-            type="number"
-            min="0"
-            max="1000"
-            step="1"
-            inputMode="numeric"
-            className={inputClass}
-            placeholder="e.g. 5"
-            required={exercise !== "OTHER"}
-          />
-
-          <p className="mt-1 text-xs text-default-500">
-            {exercise === "OTHER"
-              ? "Optional for other exercise sessions."
-              : "Enter the number of reps completed each minute throughout this session."}
-          </p>
-        </div>
-
-        <div>
-          <label className={labelClass} htmlFor="externalLoadKg">
-            External load (kg)
-          </label>
-
-          <input
-            id="externalLoadKg"
-            name="externalLoadKg"
-            type="number"
-            min="0.1"
-            max="1000"
-            step="0.1"
-            placeholder="e.g. 20"
-            className={inputClass}
-          />
-
-          <p className="mt-1 text-xs text-default-500">
-            Enter the total external load used for this workout.
-          </p>
-        </div>
-
-        <div>
-          <label className={labelClass} htmlFor="notes">
-            Notes{" "}
-            <span className="font-normal text-default-500">
-              (optional)
-            </span>
-          </label>
-
+        <label className="block text-sm font-medium">
+          Notes <span className="font-normal text-muted">(optional)</span>
           <textarea
-            id="notes"
             name="notes"
-            maxLength={1000}
+            value={notes}
+            onChange={event => setNotes(event.target.value)}
+            maxLength={MAX_NOTE_LENGTH}
             rows={3}
-            placeholder="How did the workout feel?"
-            className={inputClass}
+            placeholder="Exercises, sets or anything you want to remember…"
+            className="mt-2 block w-full resize-y rounded-xl border border-border bg-background px-3 py-3 font-normal placeholder:text-muted focus:border-brand"
           />
-        </div>
-
+        </label>
         {state.message && !state.success && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="rounded-lg border border-danger-300 p-3 text-sm"
-          >
+          <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
             {state.message}
           </p>
         )}
       </div>
-
-      {/* Fixed footer: never scrolls with the fields. */}
-      <div className="flex shrink-0 justify-end border-t border-default-200 px-6 py-4">
-        <Button
-          type="submit"
-          variant="primary"
-          isDisabled={pending}
-        >
-          {pending ? "Saving workout..." : "Save workout"}
+      <div className="flex shrink-0 justify-end gap-3 border-t border-border px-4 py-4 sm:px-6">
+        <Button type="button" variant="outline" onPress={onCancel} isDisabled={pending}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary" isPending={pending} isDisabled={pending || !group || !date}>
+          {workout ? "Save changes" : "Save workout"}
         </Button>
       </div>
     </form>

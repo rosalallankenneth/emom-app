@@ -1,466 +1,130 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
 import AppShell from "@/components/app-shell";
 import DeleteWorkoutButton from "@/components/delete-workout-button";
 import EditWorkoutModal from "@/components/edit-workout-modal";
+import HistoryNewWorkout from "@/components/history-new-workout";
 import WorkoutHistoryFilters from "@/components/workout-history-filters";
 import WorkoutHistorySummary from "@/components/workout-history-summary";
-import { ALL_EXERCISES, EXERCISES, getWorkoutExerciseLabel } from "@/lib/exercises";
-import { prisma } from "@/lib/prisma";
+import { getWorkoutHistory } from "@/lib/data/workouts";
+import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS } from "@/lib/muscle-groups";
 import { requireAuth } from "@/lib/require-auth";
+import { workoutFields } from "@/lib/workout-validation";
 
 type SearchParams = Promise<{
-  exercise?: string;
+  muscleGroup?: string;
   from?: string;
   to?: string;
 }>;
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("en-PH", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-}
+const dateFormat = new Intl.DateTimeFormat("en-PH", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
 
-function isValidDate(value?: string) {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00.000Z`);
-
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value
-  );
-}
-
-function formatNumber(value: number, maximumFractionDigits = 0) {
-  return value.toLocaleString("en-PH", {
-    maximumFractionDigits,
-  });
-}
-
-export default async function WorkoutHistoryPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
+export default async function WorkoutHistoryPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  const callbackParams = new URLSearchParams();
-  if (params.exercise) callbackParams.set("exercise", params.exercise);
-  if (params.from) callbackParams.set("from", params.from);
-  if (params.to) callbackParams.set("to", params.to);
-  const callbackQuery = callbackParams.toString();
-  const session = await requireAuth(
-    callbackQuery ? `/workouts?${callbackQuery}` : "/workouts",
-  );
+  const muscleGroup = MUSCLE_GROUPS.find(key => key === params.muscleGroup);
+  const from = workoutFields.workoutDate.safeParse(params.from).data;
+  const to = workoutFields.workoutDate.safeParse(params.to).data;
+  const query = new URLSearchParams();
+  if (muscleGroup) query.set("muscleGroup", muscleGroup);
+  if (from) query.set("from", from);
+  if (to) query.set("to", to);
+  const session = await requireAuth(query.size ? `/workouts?${query}` : "/workouts");
+  if (from && to && from > to) notFound();
 
-  const exercise = ALL_EXERCISES.find(
-    (item) => item.value === params.exercise,
-  )?.value;
-
-  const from = isValidDate(params.from) ? params.from : undefined;
-  const to = isValidDate(params.to) ? params.to : undefined;
-
-  if (from && to && from > to) {
-    notFound();
-  }
-
-  const workoutDate: { gte?: Date; lt?: Date } = {};
-
-  if (from) {
-    workoutDate.gte = new Date(`${from}T00:00:00.000Z`);
-  }
-
-  if (to) {
-    const end = new Date(`${to}T00:00:00.000Z`);
-    end.setUTCDate(end.getUTCDate() + 1);
-    workoutDate.lt = end;
-  }
-
-  const workouts = await prisma.workoutSession.findMany({
-    where: {
-      userId: session.user.id,
-      ...(exercise ? { exercise } : {}),
-      ...(from || to ? { workoutDate } : {}),
-    },
-    orderBy: [
-      { workoutDate: "desc" },
-      { createdAt: "desc" },
-    ],
-  });
-
-  const sessionCount = workouts.length;
-  const summaryWorkouts = workouts.filter(
-    (workout) => workout.exercise !== "OTHER",
-  );
-
-  const totalDuration = workouts.reduce(
-    (total, workout) => total + workout.durationMinutes,
-    0,
-  );
-
-  const totalReps = workouts.reduce(
-    (total, workout) =>
-      total + workout.durationMinutes * (workout.repsPerMinute ?? 0),
-    0,
-  );
-
-  const summaryDuration = summaryWorkouts.reduce(
-    (total, workout) => total + workout.durationMinutes,
-    0,
-  );
-  const averageDuration =
-    summaryWorkouts.length > 0 ? summaryDuration / summaryWorkouts.length : null;
-
-  const workoutsWithReps = summaryWorkouts.filter(
-    (workout) => workout.repsPerMinute !== null,
-  );
-  const averageRepsPerMinute =
-    workoutsWithReps.length > 0
-      ? workoutsWithReps.reduce(
-          (total, workout) => total + (workout.repsPerMinute ?? 0),
-          0,
-        ) / workoutsWithReps.length
-      : null;
-
-  const summaryTotalReps = workoutsWithReps.reduce(
-    (total, workout) => total + workout.durationMinutes * (workout.repsPerMinute ?? 0),
-    0,
-  );
-  const averageReps =
-    workoutsWithReps.length > 0 ? summaryTotalReps / workoutsWithReps.length : null;
-
-  const sessionsByExercise = new Map<
-    string,
-    { label: string; count: number }
-  >();
-
-  for (const item of EXERCISES) {
-    sessionsByExercise.set(item.value, {
-      label: item.label,
-      count: 0,
-    });
-  }
-
-  for (const workout of workouts) {
-    const stats = sessionsByExercise.get(workout.exercise);
-
-    if (stats) {
-      stats.count += 1;
-    }
-  }
-
-  // Preserve the fixed exercise order when session counts are tied.
-  const mostTrained = EXERCISES
-    .map((item) => sessionsByExercise.get(item.value)!)
-    .reduce(
-      (best, current) =>
-        current.count > best.count ? current : best,
-      { label: "—", count: 0 },
-    );
-
-  const longestWorkout = summaryWorkouts.reduce<
-    (typeof summaryWorkouts)[number] | null
-  >(
-    (best, workout) =>
-      !best || workout.durationMinutes > best.durationMinutes
-        ? workout
-        : best,
-    null,
-  );
-
-  const highestRepsPerMinute = workoutsWithReps.reduce<
-    (typeof workoutsWithReps)[number] | null
-  >(
-    (best, workout) =>
-      !best || (workout.repsPerMinute ?? 0) > (best.repsPerMinute ?? 0)
-        ? workout
-        : best,
-    null,
-  );
-
-  const highestTotalReps = workoutsWithReps.reduce<
-    (typeof workoutsWithReps)[number] | null
-  >(
-    (best, workout) => {
-      const reps = workout.durationMinutes * (workout.repsPerMinute ?? 0);
-
-      const bestReps = best
-        ? best.durationMinutes * (best.repsPerMinute ?? 0)
-        : -1;
-
-      return !best || reps > bestReps ? workout : best;
-    },
-    null,
-  );
-
-  const summaryCards = [
+  const workouts = await getWorkoutHistory(session.user.id, { muscleGroup, from, to });
+  const days = new Set(workouts.map(w => w.workoutDate)).size;
+  const minutes = workouts.reduce((sum, w) => sum + w.durationMinutes, 0);
+  const longest = workouts.reduce((max, w) => Math.max(max, w.durationMinutes), 0);
+  const count = `${workouts.length} ${workouts.length === 1 ? "entry" : "entries"}`;
+  const duration = `${minutes.toLocaleString("en-PH")} min`;
+  const cards = [
+    { label: "Training days", value: String(days), detail: count },
+    { label: "Training time", value: duration, detail: "Total duration" },
     {
-      label: "Most trained",
-      value: mostTrained.count > 0 ? mostTrained.label : "—",
-      detail:
-        mostTrained.count > 0
-          ? `${mostTrained.count} ${
-              mostTrained.count === 1 ? "session" : "sessions"
-            }`
-          : "No sessions",
+      label: "Daily average",
+      value: days ? `${(minutes / days).toLocaleString("en-PH", { maximumFractionDigits: 1 })} min` : "—",
+      detail: "Per training day",
     },
-    {
-      label: "Longest session",
-      value: longestWorkout
-        ? `${longestWorkout.durationMinutes} min`
-        : "—",
-      detail: longestWorkout
-        ? getWorkoutExerciseLabel(longestWorkout.exercise)
-        : "No sessions",
-    },
-    {
-      label: "Highest reps/min",
-      value: highestRepsPerMinute
-        ? formatNumber(highestRepsPerMinute.repsPerMinute ?? 0)
-        : "—",
-      detail: highestRepsPerMinute
-        ? getWorkoutExerciseLabel(highestRepsPerMinute.exercise)
-        : "No sessions",
-    },
-    {
-      label: "Most reps in a session",
-      value: highestTotalReps
-        ? formatNumber(
-            highestTotalReps.durationMinutes *
-              (highestTotalReps.repsPerMinute ?? 0),
-          )
-        : "—",
-      detail: highestTotalReps
-        ? getWorkoutExerciseLabel(highestTotalReps.exercise)
-        : "No sessions",
-    },
-    {
-      label: "Avg. duration",
-      value:
-        averageDuration !== null
-          ? `${formatNumber(averageDuration, 1)} min`
-          : "—",
-      detail: "Per session",
-    },
-    {
-      label: "Avg. reps/min",
-      value:
-        averageRepsPerMinute !== null
-          ? formatNumber(averageRepsPerMinute, 1)
-          : "—",
-      detail: "Per session",
-    },
-    {
-      label: "Avg. total reps",
-      value:
-        averageReps !== null
-          ? formatNumber(averageReps, 1)
-          : "—",
-      detail: "Per session",
-    },
+    { label: "Longest session", value: longest ? `${longest} min` : "—", detail: "Single entry" },
   ];
 
   return (
     <AppShell user={session.user}>
-      <div className="space-y-7">
-        <header>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
-            Training log
-          </p>
-
-          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                Workout History
-              </h1>
-              <p className="mt-2 text-sm text-muted">
-                Review and manage your completed sessions.
-              </p>
-            </div>
-
-            <p className="text-sm text-muted">
-              {sessionCount}{" "}
-              {sessionCount === 1 ? "session" : "sessions"}
-            </p>
+      <div className="space-y-4 sm:space-y-6">
+        <header className="flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand sm:text-xs">Training log</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl">Workout History</h1>
+            <p className="mt-2 hidden text-sm text-muted sm:block">Review and manage your completed sessions.</p>
           </div>
+          <HistoryNewWorkout />
         </header>
 
         <WorkoutHistoryFilters
-          initialExercise={exercise ?? ""}
+          key={query.toString()}
+          initialGroup={muscleGroup ?? ""}
           initialFrom={from ?? ""}
           initialTo={to ?? ""}
         />
+        <WorkoutHistorySummary cards={cards} />
 
-        <WorkoutHistorySummary cards={summaryCards} />
-
-
-        {/* Workout history with independently scrollable rows */}
         <section className="overflow-hidden rounded-2xl border border-border bg-surface">
-          <div className="flex flex-col gap-1 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
             <h2 className="font-semibold">Workout Sessions</h2>
-            <p className="text-xs text-muted">
-              Newest sessions first
-            </p>
+            <p className="text-xs text-muted">{count}</p>
           </div>
 
-          {workouts.length === 0 ? (
-            <div className="px-6 py-16 text-center">
-              <h3 className="text-lg font-semibold">
-                No sessions found
-              </h3>
-              <p className="mt-2 text-sm text-muted">
-                Try changing your filters, or log a workout from the dashboard.
-              </p>
-              <Link
-                href="/"
-                className="mt-5 inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-brand-foreground"
-              >
-                Back to dashboard
-              </Link>
+          {!workouts.length ? (
+            <div className="px-6 py-14 text-center">
+              <h3 className="text-lg font-semibold">No sessions found</h3>
+              {query.size ? (
+                <Link href="/workouts" className="mt-2 inline-block text-sm font-medium underline underline-offset-4">
+                  Clear filters
+                </Link>
+              ) : (
+                <p className="mt-2 text-sm text-muted">Use New workout to log your first session.</p>
+              )}
             </div>
           ) : (
             <>
-              {/* Column headings stay visible while the rows scroll */}
-              <div className="hidden grid-cols-[1.4fr_1fr_0.65fr_0.65fr_0.7fr_1fr] gap-4 border-b border-border bg-background/70 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted lg:grid">
-                <span>Exercise</span>
+              <div className="hidden grid-cols-[1fr_8rem_6rem_5rem] gap-4 border-b border-border bg-background/70 px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-muted md:grid">
+                <span>Muscle group &amp; notes</span>
                 <span>Date</span>
                 <span>Duration</span>
-                <span>Reps/min</span>
-                <span>Total reps</span>
                 <span className="text-right">Actions</span>
               </div>
-
-              <div className="max-h-[520px] divide-y divide-border overflow-y-auto overscroll-contain">
-                {workouts.map((workout) => (
+              <div className="divide-y divide-border md:max-h-[520px] md:overflow-y-auto md:overscroll-contain">
+                {workouts.map(workout => (
                   <article
                     key={workout.id}
-                    className="grid gap-4 px-5 py-5 lg:grid-cols-[1.4fr_1fr_0.65fr_0.65fr_0.7fr_1fr] lg:items-center"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-4 sm:px-5 md:grid-cols-[minmax(0,1fr)_8rem_6rem_5rem] md:gap-x-4"
                   >
                     <div className="min-w-0">
                       <h3 className="font-semibold">
-                        {getWorkoutExerciseLabel(workout.exercise, workout.customExerciseName)}
+                        {workout.muscleGroup ? MUSCLE_GROUP_LABELS[workout.muscleGroup] : "Unassigned"}
                       </h3>
-                      {workout.exercise === "OTHER" && (
-                        <span className="mt-1 inline-flex rounded-md bg-background px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
-                          Other
-                        </span>
-                      )}
-
-                      {workout.externalLoadKg != null &&
-                        workout.externalLoadKg > 0 && (
-                          <p className="mt-1 text-xs text-muted">
-                            External load: {workout.externalLoadKg} kg
-                          </p>
-                        )}
-
                       {workout.notes && (
-                        <p className="mt-1 line-clamp-2 text-xs text-muted">
+                        <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-muted [overflow-wrap:anywhere]">
                           {workout.notes}
                         </p>
                       )}
                     </div>
-
-                    <div className="flex justify-between gap-3 text-sm lg:block">
-                      <span className="text-muted lg:hidden">
-                        Date
-                      </span>
-                      {formatDate(workout.workoutDate)}
+                    <div className="col-span-2 flex gap-3 text-xs text-muted md:contents md:text-sm md:text-foreground">
+                      <time dateTime={workout.workoutDate}>{dateFormat.format(new Date(workout.workoutDate))}</time>
+                      <span className="font-semibold tabular-nums">{workout.durationMinutes} min</span>
                     </div>
-
-                    <div className="flex justify-between gap-3 text-sm lg:block">
-                      <span className="text-muted lg:hidden">
-                        Duration
-                      </span>
-                      {workout.durationMinutes} min
-                    </div>
-
-                    <div className="flex justify-between gap-3 text-sm lg:block">
-                      <span className="text-muted lg:hidden">
-                        Reps/min
-                      </span>
-                      {workout.repsPerMinute ?? "—"}
-                    </div>
-
-                    <div className="flex justify-between gap-3 text-sm font-semibold tabular-nums lg:block">
-                      <span className="font-normal text-muted lg:hidden">
-                        Total reps
-                      </span>
-                      {workout.repsPerMinute === null
-                        ? "—"
-                        : formatNumber(
-                            workout.durationMinutes * workout.repsPerMinute,
-                          )}
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2">
-                      <EditWorkoutModal
-                        workout={{
-                          id: workout.id,
-                          exercise: workout.exercise,
-                          customExerciseName: workout.customExerciseName,
-                          workoutDate: workout.workoutDate
-                            .toISOString()
-                            .slice(0, 10),
-                          durationMinutes: workout.durationMinutes,
-                          repsPerMinute: workout.repsPerMinute,
-                          externalLoadKg: workout.externalLoadKg,
-                          notes: workout.notes,
-                        }}
-                      />
+                    <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 md:col-start-4">
+                      <EditWorkoutModal workout={workout} />
                       <DeleteWorkoutButton id={workout.id} />
                     </div>
                   </article>
                 ))}
               </div>
-
-              {/* Footer stays outside the scrollable rows */}
-              <footer className="border-t-2 border-brand/40 bg-surface px-5 py-4 text-foreground">
-                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_0.65fr_0.65fr_0.7fr_1fr] lg:items-center lg:gap-4">
-                  <div className="font-bold uppercase tracking-wider">
-                    TOTAL
-                    <p className="mt-1 text-xs font-normal normal-case tracking-normal text-muted">
-                      {sessionCount}{" "}
-                      {sessionCount === 1 ? "session" : "sessions"}
-                    </p>
-                  </div>
-
-                  <div className="flex justify-between gap-3 text-sm lg:block">
-                    <span className="text-muted lg:hidden">
-                      Date
-                    </span>
-                    <span className="text-muted">—</span>
-                  </div>
-
-                  <div className="flex justify-between gap-3 text-sm font-semibold tabular-nums lg:block">
-                    <span className="font-normal text-muted lg:hidden">
-                      Total duration
-                    </span>
-                    <span>{formatNumber(totalDuration)} min</span>
-                  </div>
-
-                  <div className="flex justify-between gap-3 text-sm lg:block">
-                    <span className="text-muted lg:hidden">
-                      Reps/min
-                    </span>
-                    <span className="text-muted">—</span>
-                  </div>
-
-                  <div className="flex justify-between gap-3 text-sm font-bold tabular-nums lg:block">
-                    <span className="font-normal text-muted lg:hidden">
-                      Total reps
-                    </span>
-                    {formatNumber(totalReps)}
-                  </div>
-
-                  <div className="hidden lg:block" />
-                </div>
+              <footer className="flex items-center justify-between gap-3 border-t-2 border-brand/40 px-4 py-4 text-sm sm:px-5">
+                <span className="text-muted">{days} training {days === 1 ? "day" : "days"}</span>
+                <span className="font-semibold tabular-nums">{duration} total</span>
               </footer>
             </>
           )}

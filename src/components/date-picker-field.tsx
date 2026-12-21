@@ -27,7 +27,7 @@ export default function DatePickerField({
   return (
     <div className="w-full">
       <DatePicker
-        aria-label={name}
+        aria-label={name === "workoutDate" ? "Workout date" : name}
         value={value ? parseDate(value) : null}
         onChange={(date) => onChange(date?.toString() ?? "")}
         isRequired={required}
@@ -35,15 +35,15 @@ export default function DatePickerField({
         minValue={minValue ? parseDate(minValue) : undefined}
         className="w-full"
       >
-        <DateField.Group className="flex h-11 w-full items-center rounded-xl border border-border bg-background px-3">
-          <DateField.Input>
+        <DateField.Group className="flex h-11 w-full items-center rounded-xl border border-border bg-background px-1.5 sm:px-3">
+          <DateField.Input className="gap-0 px-0! text-xs! min-[380px]:text-sm!">
             {(segment) => (
-              <DateField.Segment segment={segment} />
+              <DateField.Segment segment={segment} className="max-sm:px-px" />
             )}
           </DateField.Input>
 
           <DateField.Suffix>
-            <DatePicker.Trigger className="ml-auto flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-foreground">
+            <DatePicker.Trigger className="ml-auto flex size-6 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-foreground sm:size-8">
               <DatePicker.TriggerIndicator />
             </DatePicker.Trigger>
           </DateField.Suffix>

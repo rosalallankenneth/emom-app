@@ -21,6 +21,7 @@
 /build
 
 # misc
+/.workout-audit/
 .DS_Store
 *.pem
 

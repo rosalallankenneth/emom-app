@@ -118,7 +118,7 @@ export default function DeleteWorkoutButton({ id }: { id: string }) {
                 isDisabled={isDeleting}
                 onPress={() => {
                   setError(null);
-                  setIsOpen(true);
+                  setIsOpen(false);
                 }}
               >
                 Cancel

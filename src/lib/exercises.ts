@@ -33,7 +33,8 @@ export const ALL_EXERCISES = [
   { value: "OTHER", label: "Other" },
 ] as const satisfies readonly { value: ExerciseValue; label: string }[];
 
-export function getExerciseLabel(value: ExerciseValue): string {
+export function getExerciseLabel(value: ExerciseValue | null): string {
+  if (value === null) return "Workout";
   return (
     ALL_EXERCISES.find((exercise) => exercise.value === value)?.label ??
     value
@@ -41,7 +42,7 @@ export function getExerciseLabel(value: ExerciseValue): string {
 }
 
 export function getWorkoutExerciseLabel(
-  value: ExerciseValue,
+  value: ExerciseValue | null,
   customName?: string | null,
 ): string {
   return value === "OTHER" && customName?.trim()

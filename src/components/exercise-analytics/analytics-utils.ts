@@ -3,7 +3,7 @@ import type { ExerciseValue } from "@/lib/exercises";
 
 export type ExerciseSession = {
   id: string;
-  exercise: ExerciseValue;
+  exercise: ExerciseValue | null;
   customExerciseName?: string | null;
   workoutDate: string;
   durationMinutes: number;

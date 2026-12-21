@@ -276,7 +276,7 @@ export default function TrainingInsights({
   }, [currentSessions, previousSessions, days, sessions, today]);
 
   const standardCurrentSessions = currentSessions.filter(
-    (session) => session.exercise !== "OTHER",
+    (session) => session.exercise !== null && session.exercise !== "OTHER",
   );
   const standardTrainingMinutes = standardCurrentSessions.reduce(
     (total, session) => total + session.durationMinutes,

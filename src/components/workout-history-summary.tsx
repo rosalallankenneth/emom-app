@@ -23,14 +23,9 @@ export default function WorkoutHistorySummary({
         aria-expanded={isOpen}
         aria-controls="workout-history-summary-cards"
         onClick={() => setIsOpen((open) => !open)}
-        className="mb-2 flex w-full items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-left sm:hidden"
+        className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-3 text-left sm:hidden"
       >
-        <span>
-          <span className="block text-sm font-semibold">Workout summary</span>
-          <span className="mt-0.5 block text-xs text-muted">
-            {isOpen ? "Hide statistics" : "Show statistics"}
-          </span>
-        </span>
+        <span className="text-sm font-semibold">Workout summary</span>
         <ChevronDown
           size={18}
           aria-hidden="true"
@@ -42,7 +37,7 @@ export default function WorkoutHistorySummary({
         id="workout-history-summary-cards"
         className={isOpen ? "block" : "hidden sm:block"}
       >
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {cards.map((card) => (
             <article
               key={card.label}

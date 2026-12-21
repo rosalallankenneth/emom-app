@@ -19,12 +19,26 @@ enum Exercise {
   OTHER
 }
 
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  QUADS
+  HAMSTRINGS
+  CORE
+  BICEPS
+  TRICEPS
+  CALVES
+  MULTIPLE
+}
+
 model WorkoutSession {
   id                 String   @id @default(cuid())
-  exercise           Exercise
+  muscleGroup        MuscleGroup?
+  exercise           Exercise?
   customExerciseName String?
   workoutDate        DateTime
-  durationMinutes    Int      @default(20)
+  durationMinutes    Int      @default(10)
   repsPerMinute      Int?
   externalLoadKg     Float?
   notes              String?
@@ -37,6 +51,7 @@ model WorkoutSession {
   @@index([workoutDate])
   @@index([exercise, workoutDate])
   @@index([userId, workoutDate])
+  @@index([userId, muscleGroup, workoutDate])
 }
 
 model User {
