@@ -9,13 +9,8 @@ import {
   MAIN_MUSCLE_GROUPS, MINOR_MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup,
 } from "@/lib/muscle-groups";
 import { DURATION_OPTIONS, MAX_NOTE_LENGTH, MIN_DURATION } from "@/lib/workout-limits";
+import { getLocalDate } from "@/lib/training-dates";
 import DatePickerField from "./date-picker-field";
-
-function getLocalDate() {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
-    .toISOString().slice(0, 10);
-}
 
 type Props = {
   workout?: HistoryWorkout;

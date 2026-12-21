@@ -357,7 +357,7 @@ export default function AppShell({
           </main>
         </div>
 
-        {pathname !== "/workouts" && <NewWorkoutModal onSaved={showToast} />}
+        {pathname !== "/" && pathname !== "/workouts" && <NewWorkoutModal onSaved={showToast} />}
 
         {toast && (
           <div

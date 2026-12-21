@@ -3,12 +3,13 @@ import { notFound } from "next/navigation";
 import AppShell from "@/components/app-shell";
 import DeleteWorkoutButton from "@/components/delete-workout-button";
 import EditWorkoutModal from "@/components/edit-workout-modal";
-import HistoryNewWorkout from "@/components/history-new-workout";
+import InlineNewWorkout from "@/components/inline-new-workout";
 import WorkoutHistoryFilters from "@/components/workout-history-filters";
 import WorkoutHistorySummary from "@/components/workout-history-summary";
 import { getWorkoutHistory } from "@/lib/data/workouts";
 import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS } from "@/lib/muscle-groups";
 import { requireAuth } from "@/lib/require-auth";
+import { trainingTotals } from "@/lib/training-stats";
 import { workoutFields } from "@/lib/workout-validation";
 
 type SearchParams = Promise<{
@@ -34,8 +35,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
   if (from && to && from > to) notFound();
 
   const workouts = await getWorkoutHistory(session.user.id, { muscleGroup, from, to });
-  const days = new Set(workouts.map(w => w.workoutDate)).size;
-  const minutes = workouts.reduce((sum, w) => sum + w.durationMinutes, 0);
+  const { days, minutes, average } = trainingTotals(workouts);
   const longest = workouts.reduce((max, w) => Math.max(max, w.durationMinutes), 0);
   const count = `${workouts.length} ${workouts.length === 1 ? "entry" : "entries"}`;
   const duration = `${minutes.toLocaleString("en-PH")} min`;
@@ -44,7 +44,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
     { label: "Training time", value: duration, detail: "Total duration" },
     {
       label: "Daily average",
-      value: days ? `${(minutes / days).toLocaleString("en-PH", { maximumFractionDigits: 1 })} min` : "—",
+      value: average === null ? "—" : `${average.toLocaleString("en-PH", { maximumFractionDigits: 1 })} min`,
       detail: "Per training day",
     },
     { label: "Longest session", value: longest ? `${longest} min` : "—", detail: "Single entry" },
@@ -59,7 +59,7 @@ export default async function WorkoutHistoryPage({ searchParams }: { searchParam
             <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl">Workout History</h1>
             <p className="mt-2 hidden text-sm text-muted sm:block">Review and manage your completed sessions.</p>
           </div>
-          <HistoryNewWorkout />
+          <InlineNewWorkout />
         </header>
 
         <WorkoutHistoryFilters
