@@ -33,7 +33,7 @@ export default function MuscleGroups({ entries, serverDate }: {
         onClick={() => setGroup(key)}
         aria-pressed={key === group}
         className={`min-h-11 rounded-xl border transition-colors ${group === key
-          ? "border-brand bg-brand text-brand-foreground"
+          ? "border-brand/50 bg-brand/15 text-brand"
           : "border-border bg-surface hover:border-brand/60"}`}
       >
         <span className="text-xs font-semibold min-[390px]:text-sm">{MUSCLE_GROUP_LABELS[key]}</span>
@@ -64,7 +64,7 @@ export default function MuscleGroups({ entries, serverDate }: {
       <section aria-label={MUSCLE_GROUP_LABELS[group]} className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <div>
-            <h2 className="text-lg font-semibold">{MUSCLE_GROUP_LABELS[group]}</h2>
+            <h2 className="text-xl font-bold">{MUSCLE_GROUP_LABELS[group]}</h2>
             <p className="text-xs text-muted">
               {last ? "Last trained " + new Date(last).toLocaleDateString("en-PH", {
                 day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
@@ -82,12 +82,12 @@ export default function MuscleGroups({ entries, serverDate }: {
         <h2 className="text-base font-semibold tracking-tight sm:text-lg">Weekly trends</h2>
         {points.length ? (
           <>
-            <p className="mt-1 text-xs text-muted">Monday to Sunday · Only dates in the selected period</p>
+            <p className="mt-1 text-xs text-muted">Weeks start on Monday and include only the selected dates.</p>
             <div className="mt-4 space-y-4">
               {(["minutes", "days"] as const).map(metric => (
                 <div key={metric}>
                   <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold sm:text-sm">
-                    <span aria-hidden className={`size-2 rounded-full ${metric === "minutes" ? "bg-brand" : "bg-[#6fa8e8]"}`} />
+                    <span aria-hidden className={`size-2 rounded-full ${metric === "minutes" ? "bg-brand" : "bg-days"}`} />
                     {metric === "minutes" ? "Training minutes" : "Training days"}
                   </h3>
                   <TrainingChart points={points} metric={metric} />

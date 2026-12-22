@@ -24,7 +24,7 @@ export default function TrainingRecency({ recency }: { recency: ReturnType<typeo
                 {last && <time dateTime={last} className="block text-xs text-muted">{dateFormat.format(new Date(last))}</time>}
               </div>
               <span className="flex items-center gap-1 text-xs font-medium tabular-nums">
-                <span className={`rounded-lg px-2 py-1 ${elapsed === 0 ? "bg-brand text-brand-foreground" : "bg-background"}`}>
+                <span className={elapsed === 0 ? "font-semibold text-brand" : "text-foreground"}>
                   {elapsed === null ? "Never logged" : elapsed === 0 ? "Today" : elapsed === 1 ? "1 day ago" : `${elapsed} days ago`}
                 </span>
                 <ChevronRight size={15} className="text-muted" aria-hidden />

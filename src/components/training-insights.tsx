@@ -30,11 +30,11 @@ function InsightsSummary({ range }: { range: Range }) {
         <span>All muscle groups</span>
         <span>{date.format(new Date(range.start))} – {date.format(new Date(range.end))}</span>
       </p>
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-border bg-surface sm:grid-cols-4">
         {stats.map(({ label, value, unit }) => (
-          <div key={label} className="rounded-2xl border border-border bg-surface px-3 py-2.5 sm:p-4">
+          <div key={label} className="px-4 py-3 even:border-l border-border max-sm:nth-[n+3]:border-t sm:border-l sm:border-border sm:p-5 sm:first:border-l-0">
             <dt className="text-xs font-medium text-muted sm:text-sm">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums sm:mt-2 sm:text-2xl">
+            <dd className={`mt-1 text-2xl font-bold tracking-tight tabular-nums sm:mt-2 sm:text-3xl ${unit ? "text-brand" : "text-days"}`}>
               {number.format(value)}
               {unit && <span className="ml-1 text-xs font-medium text-muted">{unit}</span>}
             </dd>
@@ -50,9 +50,9 @@ function Workload({ range, monthly }: { range: Range; monthly: boolean }) {
   const points = trainingTrend(range, monthly ? "month" : "week");
   return (
     <section className="min-w-0 rounded-2xl border border-border bg-surface p-3.5 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-1">
         <div>
-          <h2 className="text-base font-semibold tracking-tight sm:text-lg">Overall workload</h2>
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg"><span className="max-[365px]:sr-only">Overall </span>Workload</h2>
           <p className="mt-1 text-xs text-muted">{monthly ? "Monthly" : "Weekly"} · All groups</p>
         </div>
         <div role="group" aria-label="Workload metric" className="flex rounded-xl border border-border bg-background p-1">
@@ -62,9 +62,9 @@ function Workload({ range, monthly }: { range: Range; monthly: boolean }) {
               key={key}
               aria-pressed={key === metric}
               onClick={() => setMetric(key)}
-              className={`min-h-9 rounded-lg px-2.5 sm:px-4 ${key === metric ? "bg-foreground text-background" : "text-muted"}`}
+              className={`min-h-10 rounded-lg px-2 min-[375px]:px-3 sm:px-4 ${key === metric ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}
             >
-              <span className="text-xs font-semibold sm:text-sm">{key === "minutes" ? "Minutes" : "Days"}</span>
+              <span className="text-[13px] font-semibold sm:text-sm">{key === "minutes" ? "Minutes" : "Days"}</span>
             </button>
           ))}
         </div>

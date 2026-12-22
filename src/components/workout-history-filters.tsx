@@ -68,7 +68,7 @@ export default function WorkoutHistoryFilters({
             }
             setDatesOpen(!datesOpen);
           }}
-          className="flex h-11 items-center gap-1 rounded-xl border border-border px-2 sm:hidden"
+          className="flex h-11 items-center gap-1.5 rounded-xl border border-border bg-background px-3 sm:hidden"
         >
           <CalendarDays size={16} aria-hidden />
           <span className="text-xs">{from || to ? "Dates •" : "Dates"}</span>
@@ -104,7 +104,7 @@ export default function WorkoutHistoryFilters({
       <div className={`col-span-2 gap-2 sm:flex xl:col-span-1 ${datesOpen ? "flex" : "hidden"}`}>
         <button
           type="submit"
-          className="h-11 flex-1 rounded-xl bg-foreground px-4 text-sm font-semibold text-background"
+          className="h-11 flex-1 rounded-xl bg-brand px-4 text-sm font-semibold text-brand-foreground"
         >
           Apply filters
         </button>

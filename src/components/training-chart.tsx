@@ -15,7 +15,7 @@ export default function TrainingChart({ points, metric, bars = false, monthly = 
   monthly?: boolean;
 }) {
   const gradient = useId();
-  const color = metric === "minutes" ? "var(--accent)" : "#6fa8e8";
+  const color = metric === "minutes" ? "var(--accent)" : "var(--days)";
   const label = metric === "minutes" ? "Minutes" : "Training days";
   const date = monthly || points.length > 52 ? month : short;
   const ticks = { fill: "var(--muted)", fontSize: 11 };

@@ -20,12 +20,12 @@ export default function EditWorkoutModal({ workout }: { workout: HistoryWorkout 
         size="sm"
         aria-label={`Edit ${label} workout on ${workout.workoutDate}`}
         onPress={modal.open}
-        className="size-9 min-w-9 rounded-xl text-muted hover:bg-background hover:text-foreground"
+        className="size-11 min-w-11 rounded-xl text-muted hover:bg-background hover:text-foreground"
       >
         <Pencil size={16} aria-hidden="true" />
       </Button>
       <Modal.Backdrop variant="blur" isDismissable>
-        <Modal.Container size="lg" className="max-h-[85dvh]">
+        <Modal.Container size="lg" className="sheet">
           <Modal.Dialog aria-label="Edit workout" className="flex max-h-[85dvh] flex-col overflow-hidden p-0">
             <Modal.Header className="shrink-0 border-b border-border py-4 pl-4 pr-12 sm:pl-6">
               <div>

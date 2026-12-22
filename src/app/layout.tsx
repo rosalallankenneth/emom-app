@@ -1,8 +1,18 @@
 
-import type { Metadata } from "next";
+import localFont from "next/font/local";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { APP_NAME, THEME_KEY } from "@/lib/brand";
 import "./globals.css";
+
+const figtree = localFont({
+  src: "./fonts/figtree.woff2",
+  weight: "300 900",
+  display: "swap",
+  variable: "--font-figtree",
+});
+
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export const metadata: Metadata = {
   applicationName: APP_NAME,
@@ -26,7 +36,7 @@ export default async function RootLayout({
   const theme = preference?.value === "light" ? "light" : "dark";
 
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" className={figtree.variable} data-theme={theme}>
       <body>{children}</body>
     </html>
   );

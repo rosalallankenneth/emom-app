@@ -2,9 +2,10 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-@theme {
-  --color-brand: #a3d65c;
-  --color-brand-foreground: #18200d;
+@theme inline {
+  --color-brand: var(--accent);
+  --color-brand-foreground: var(--accent-foreground);
+  --color-days: var(--days);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -15,77 +16,128 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
 
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
 }
 
-/* Dark mode is the default theme. */
 :root {
   color-scheme: dark;
-
-  --background: #11130f;
-  --foreground: #f0f2e9;
-
-  --surface: #1a1d18;
-  --surface-foreground: #f0f2e9;
-
-  --muted: #9a9f91;
-  --border: #30342b;
-
+  --background: #101114;
+  --surface: #1b1d22;
+  --foreground: #f6f6f7;
+  --muted: #acafb9;
+  --border: #30333b;
   --accent: #a3d65c;
   --accent-foreground: #18200d;
-
-  --radius: 0.875rem;
+  --days: #87bafa;
+  --danger: #ff828c;
+  --positive: #6bdab0;
+  --raised: #272a32;
+  --radius: 0.75rem;
 }
 
-/* Light mode is enabled when the user selects it. */
 :root[data-theme="light"] {
   color-scheme: light;
-
-  --background: #f6f7f2;
-  --foreground: #191b17;
-
-  --surface: #ffffff;
-  --surface-foreground: #191b17;
-
-  --muted: #777c71;
-  --border: #e7e9e1;
-
-  --accent: #a3d65c;
-  --accent-foreground: #18200d;
+  --background: #f5f5f7;
+  --surface: #fff;
+  --foreground: #191b21;
+  --muted: #616570;
+  --border: #dfe1e6;
+  --accent: #477a16;
+  --accent-foreground: #fff;
+  --days: #2669b9;
+  --danger: #ba233d;
+  --positive: #107552;
+  --raised: #eef0f4;
 }
 
-* {
-  box-sizing: border-box;
+:root, :root[data-theme="light"] {
+  --surface-foreground: var(--foreground);
+  --overlay: var(--surface);
+  --overlay-foreground: var(--foreground);
+  --field-background: var(--background);
+  --field-foreground: var(--foreground);
+  --default: var(--raised);
+  --default-foreground: var(--foreground);
+  --focus: var(--accent);
+  --backdrop: rgb(5 8 14 / 60%);
 }
 
-html,
+html, body { min-height: 100%; }
+html { scroll-padding-block: 5rem 7rem; }
 body {
-  min-height: 100%;
-}
-
-body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+@layer base {
+  button, input, select, textarea { font-family: inherit; }
+  button:enabled, select { cursor: pointer; }
+  button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 
-::selection {
-  background: #d9f79b;
-  color: #18200d;
+::selection { background: #d9f79b; color: #18200d; }
+.page-title { font-size: clamp(1.625rem, 4vw, 2.125rem); font-weight: 680; line-height: 1.2; letter-spacing: -0.03em; }
+.app-main {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+.app-header { padding-top: env(safe-area-inset-top); }
+.mobile-tabs {
+  padding: 6px max(4px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  box-shadow: 0 -6px 24px rgb(0 0 0 / 6%);
+}
+.mobile-tabs a[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  width: 30px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 0 0 4px 4px;
+}
+@media (min-width: 40rem) {
+  .app-main { padding-inline: 2rem; }
+}
+@media (min-width: 64rem) {
+  .app-main { padding-bottom: 3rem; }
+  html { scroll-padding-bottom: 2rem; }
+}
+@media (min-width: 80rem) {
+  .app-main { padding-inline: 3rem; }
+}
+@media (max-width: 40rem) {
+  .modal__container.sheet { padding: 0; }
+  .sheet .modal__dialog {
+    max-width: none;
+    max-height: min(94dvh, 100%);
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheet .modal__dialog::before {
+    content: "";
+    flex-shrink: 0;
+    margin: 10px auto 0;
+    width: 36px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+  }
+  .sheet[data-exiting="true"] { pointer-events: none; }
+  .sheet[data-entering="true"] { animation: slide-up .2s ease-out; }
+  input, textarea { font-size: 16px; }
+}
+@keyframes slide-up { from { transform: translateY(20%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
 }
 
-.auth-grid-background {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at center, black 5%, transparent 72%);
-  opacity: 0.2;
+.auth-screen {
+  background-image: repeating-radial-gradient(ellipse at 10% 105%, transparent 0 30px, color-mix(in srgb, var(--accent) 8%, transparent) 31px, transparent 32px);
+  padding-block: max(2rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-bottom));
 }
+.auth-screen input { font-size: 1rem; }
+.app-main h2 { font-weight: 660; }

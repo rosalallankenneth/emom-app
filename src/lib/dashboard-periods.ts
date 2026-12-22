@@ -1,4 +1,5 @@
 import { MAIN_MUSCLE_GROUPS, MUSCLE_GROUPS, type MuscleGroup } from "./muscle-groups";
+import { trainingTrend } from "./training-analytics";
 import { mondayOf } from "./training-dates";
 import { groupRecency, groupTotals, trainingTotals, type TrainingEntry } from "./training-stats";
 
@@ -36,5 +37,10 @@ export function dashboardStats(entries: readonly TrainingEntry[], period: Dashbo
   const groups = groupTotals(selected, MUSCLE_GROUPS);
   const recency = groupRecency(completed, MAIN_MUSCLE_GROUPS, today);
   const recent = completed.filter(entry => isMain(entry.muscleGroup)).slice(0, 5);
-  return { ...trainingTotals(selected), groups, recency, recent };
+  const monthly = period === "year" || period === "all";
+  const points = trainingTrend(
+    { current: selected, start: start || selected.at(-1)?.workoutDate || today, end: today },
+    monthly ? "month" : "day",
+  );
+  return { ...trainingTotals(selected), groups, recency, recent, points, monthly };
 }

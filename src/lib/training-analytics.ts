@@ -44,12 +44,15 @@ function nextMonth(start: string) {
 }
 
 export function trainingTrend(
-  { current, start, end }: ReturnType<typeof trainingPeriod>,
-  interval: "week" | "month",
+  { current, start, end }: Pick<ReturnType<typeof trainingPeriod>, "current" | "start" | "end">,
+  interval: "day" | "week" | "month",
 ): TrendPoint[] {
   if (!current.length) return [];
 
-  const bucket = interval === "week" ? mondayOf : (date: string) => date.slice(0, 7) + "-01";
+  function bucket(date: string) {
+    if (interval === "month") return date.slice(0, 7) + "-01";
+    return interval === "week" ? mondayOf(date) : date;
+  }
   const buckets = new Map<string, TrainingEntry[]>();
   for (const entry of current) {
     const key = bucket(entry.workoutDate);
@@ -60,7 +63,7 @@ export function trainingTrend(
   // Fill idle weeks/months and clip the labels for partial periods at each end.
   const result: TrendPoint[] = [];
   for (let key = bucket(start); key <= end;) {
-    const next = interval === "week" ? shiftDate(key, 7) : nextMonth(key);
+    const next = interval === "month" ? nextMonth(key) : shiftDate(key, interval === "week" ? 7 : 1);
     const { days, minutes } = trainingTotals(buckets.get(key) ?? []);
     result.push({
       start: key < start ? start : key,

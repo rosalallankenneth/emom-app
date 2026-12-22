@@ -7,11 +7,12 @@ import { Plus } from "lucide-react";
 import WorkoutForm from "@/components/workout-form";
 
 type NewWorkoutModalProps = {
+  mobile?: boolean;
   onSaved?: (message: string) => void;
 };
 
 export default function NewWorkoutModal({
-  onSaved,
+  onSaved, mobile = false,
 }: NewWorkoutModalProps) {
   const modalState = useOverlayState({ defaultOpen: false });
 
@@ -21,14 +22,15 @@ export default function NewWorkoutModal({
         onPress={modalState.open}
         variant="primary"
         aria-label="New workout"
-        className="flex size-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-0 sm:w-auto sm:gap-2 sm:px-4"
+        isIconOnly={mobile}
+        className={mobile ? "size-[50px] min-w-0 rounded-full bg-brand p-0 text-brand-foreground" : "h-11 gap-2 rounded-xl bg-brand px-5 text-brand-foreground"}
       >
-        <Plus size={22} aria-hidden />
-        <span className="hidden sm:inline font-bold">New workout</span>
+        <Plus size={mobile ? 26 : 20} aria-hidden />
+        {!mobile && <span className="font-bold">New workout</span>}
       </Button>
 
       <Modal.Backdrop variant="blur" isDismissable>
-        <Modal.Container size="lg" className="max-h-[85dvh]">
+        <Modal.Container size="lg" className="sheet">
           <Modal.Dialog
             aria-label="Log a workout"
             className="flex max-h-[85dvh] flex-col overflow-hidden p-0"

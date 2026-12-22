@@ -42,12 +42,12 @@ export default function DeleteWorkoutButton({ id }: { id: string }) {
       <Button
         type="button"
         isIconOnly
-        variant="danger-soft"
+        variant="ghost"
         size="sm"
         aria-label="Delete workout"
         aria-haspopup="dialog"
         onPress={() => setIsOpen(true)}
-        className="size-9 min-w-9 rounded-xl"
+        className="size-11 min-w-11 rounded-xl text-muted hover:text-danger"
       >
         <Trash2 size={16} aria-hidden="true" />
       </Button>

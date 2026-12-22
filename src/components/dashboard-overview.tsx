@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowUpRight, ChevronDown,
 } from "lucide-react";
-import InlineNewWorkout from "./inline-new-workout";
+import PeriodActivity from "./period-activity";
 import {
   DASHBOARD_PERIODS, dashboardPeriod, dashboardStats, type DashboardPeriod,
 } from "@/lib/dashboard-periods";
@@ -41,8 +41,7 @@ function GroupChart({ groups }: Pick<Dashboard, "groups">) {
     <section className="min-w-0 rounded-2xl border border-border bg-surface p-3.5 sm:p-5" aria-labelledby="group-title">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <h2 id="group-title" className="text-base font-semibold tracking-tight sm:text-lg">
-          <span className="max-[360px]:hidden">Training by muscle group</span>
-          <span className="min-[360px]:hidden">Muscle groups</span>
+          Muscle groups
         </h2>
         <button
           type="button"
@@ -55,22 +54,22 @@ function GroupChart({ groups }: Pick<Dashboard, "groups">) {
           <ChevronDown size={14} aria-hidden className={showAll ? "rotate-180" : ""} />
         </button>
       </div>
-      <div role="group" aria-label="Chart metric" className="mt-2 grid grid-cols-[0.7fr_1fr_1.4fr] rounded-xl border border-border bg-background p-1">
+      <div role="group" aria-label="Chart metric" className="mt-2 grid grid-cols-[0.7fr_1fr_1.4fr] rounded-xl bg-background p-1">
         {metrics.map(({ key, label }) => (
           <button
             key={key}
             type="button"
             aria-pressed={metric === key}
             onClick={() => setMetric(key)}
-            className={`min-h-9 rounded-lg transition-colors ${metric === key
-              ? "bg-foreground text-background" : "text-muted hover:text-foreground"}`}
+            className={`min-h-10 rounded-lg transition-colors ${metric === key
+              ? "bg-surface text-foreground shadow-sm" : "text-muted hover:text-foreground"}`}
           >
             <span className="text-xs font-semibold sm:text-sm">{label}</span>
           </button>
         ))}
       </div>
 
-      <div id="muscle-bars" className="mt-2">
+      <div id="muscle-bars" className="mt-1">
         {!hasTraining ? (
           <p className="py-8 text-center text-sm text-muted">
             {showAll ? "No workouts in this period." : "No main muscle groups trained in this period."}
@@ -81,7 +80,7 @@ function GroupChart({ groups }: Pick<Dashboard, "groups">) {
               {visible.map(({ group, minutes, days }) => (
                 <li key={group} className="py-2.5 sm:py-3">
                   <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    <span className="text-[13px] font-semibold sm:text-sm">{MUSCLE_GROUP_LABELS[group]}</span>
+                    <span className="text-sm font-semibold">{MUSCLE_GROUP_LABELS[group]}</span>
                     <span className="flex flex-wrap justify-end gap-x-3 text-xs tabular-nums sm:text-[13px]">
                       {metric !== "days" && (
                         <span className="inline-flex items-center gap-1.5">
@@ -91,7 +90,7 @@ function GroupChart({ groups }: Pick<Dashboard, "groups">) {
                       )}
                       {metric !== "minutes" && (
                         <span className="inline-flex items-center gap-1.5">
-                          <span className="size-2 rounded-full bg-[#6fa8e8]" aria-hidden />
+                          <span className="size-2 rounded-full bg-days" aria-hidden />
                           {numberFormat.format(days)} {days === 1 ? "day" : "days"}
                         </span>
                       )}
@@ -99,14 +98,14 @@ function GroupChart({ groups }: Pick<Dashboard, "groups">) {
                   </div>
                   <div className="space-y-1" aria-hidden>
                     {metric !== "days" && <Bar value={minutes} max={maxMinutes} color="bg-brand" paired={metric === "all"} />}
-                    {metric !== "minutes" && <Bar value={days} max={maxDays} color="bg-[#6fa8e8]" paired={metric === "all"} />}
+                    {metric !== "minutes" && <Bar value={days} max={maxDays} color="bg-days" paired={metric === "all"} />}
                   </div>
                 </li>
               ))}
             </ul>
             {metric === "all" && (
-              <p className="mt-1 text-[11px] leading-4 text-muted">
-                Each metric is scaled to its own maximum.
+              <p className="mt-1 text-xs leading-4 text-muted">
+                Each metric is scaled to its highest value.
               </p>
             )}
           </>
@@ -174,28 +173,25 @@ export default function DashboardOverview({
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand sm:text-xs">Dashboard</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:mt-3 sm:text-4xl">Training overview</h1>
-        </div>
-        <InlineNewWorkout />
-      </header>
-
-      <section aria-label="Training overview" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted">Totals for all groups</p>
+        <h1 className="page-title">Overview</h1>
+        <div className="relative">
           <select
             aria-label="Period"
             value={period}
             onChange={event => changePeriod(dashboardPeriod(event.target.value))}
-            className="h-10 rounded-xl border border-border bg-surface px-2 text-sm! font-medium text-foreground"
+            className="h-11 appearance-none rounded-xl border border-border bg-surface pl-3 pr-8 text-sm font-semibold"
           >
             {DASHBOARD_PERIODS.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
+          <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-3 top-3.5 text-muted" />
         </div>
-        <TrainingSummary days={stats.days} minutes={stats.minutes} average={stats.average} />
+      </header>
+      <section aria-label="Training overview for all groups">
+        <TrainingSummary days={stats.days} minutes={stats.minutes} average={stats.average}>
+          <PeriodActivity key={period + today} points={stats.points} monthly={stats.monthly} />
+        </TrainingSummary>
       </section>
 
       <div className="grid min-w-0 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

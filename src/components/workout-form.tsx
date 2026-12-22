@@ -55,7 +55,7 @@ export default function WorkoutForm({ workout, onSuccess, onCancel }: Props) {
           onChange={() => setGroup(key)}
           required
         />
-        <span className="flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-1 py-2 text-center text-xs font-medium transition-colors hover:border-brand/70 peer-checked:border-brand peer-checked:bg-brand peer-checked:font-semibold peer-checked:text-brand-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface">
+        <span className="flex min-h-11 items-center justify-center rounded-xl border border-border bg-background px-1 py-2 text-center text-xs font-medium transition-colors hover:border-brand/70 peer-checked:border-brand/60 peer-checked:bg-brand/15 peer-checked:font-semibold peer-checked:text-brand peer-focus-visible:ring-2 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface">
           {MUSCLE_GROUP_LABELS[key]}
         </span>
       </label>
@@ -75,7 +75,7 @@ export default function WorkoutForm({ workout, onSuccess, onCancel }: Props) {
               aria-expanded={expanded}
               aria-controls={moreId}
               onClick={() => setExpanded(open => !open)}
-              className="flex min-h-8 items-center gap-1 rounded-lg px-1 text-muted hover:text-foreground"
+              className="flex min-h-10 items-center gap-1 rounded-lg px-1 text-muted hover:text-foreground"
             >
               <span className="text-xs font-medium">
                 {expanded ? "Fewer groups" : "More groups"}
@@ -126,7 +126,7 @@ export default function WorkoutForm({ workout, onSuccess, onCancel }: Props) {
             maxLength={MAX_NOTE_LENGTH}
             rows={3}
             placeholder="Exercises, sets or anything you want to remember…"
-            className="mt-2 block w-full resize-y rounded-xl border border-border bg-background px-3 py-3 font-normal placeholder:text-muted focus:border-brand"
+            className="mt-2 block w-full text-base resize-y rounded-xl border border-border bg-background px-3 py-3 font-normal placeholder:text-muted focus:border-brand"
           />
         </label>
         {state.message && !state.success && (
@@ -135,11 +135,11 @@ export default function WorkoutForm({ workout, onSuccess, onCancel }: Props) {
           </p>
         )}
       </div>
-      <div className="flex shrink-0 justify-end gap-3 border-t border-border px-4 py-4 sm:px-6">
-        <Button type="button" variant="outline" onPress={onCancel} isDisabled={pending}>
+      <div className="grid shrink-0 grid-cols-[1fr_1.6fr] gap-3 sm:flex sm:justify-end border-t border-border px-4 py-4 sm:px-6">
+        <Button type="button" className="h-12 w-full rounded-xl sm:w-auto font-semibold" variant="outline" onPress={onCancel} isDisabled={pending}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" isPending={pending} isDisabled={pending || !group || !date}>
+        <Button type="submit" className="h-12 w-full rounded-xl sm:w-auto bg-brand font-semibold text-brand-foreground" variant="primary" isPending={pending} isDisabled={pending || !group || !date}>
           {workout ? "Save changes" : "Save workout"}
         </Button>
       </div>

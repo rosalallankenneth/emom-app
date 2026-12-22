@@ -11,7 +11,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
-  LayoutDashboard,
+  House,
+  CircleUserRound,
   History,
   Moon,
   Sun,
@@ -21,28 +22,30 @@ import {
   LogOut,
 } from "lucide-react";
 
+import { Button, Modal, useOverlayState } from "@heroui/react";
+import NewWorkoutModal from "./new-workout-modal";
 import { logout } from "@/actions/auth";
 import { THEME_KEY } from "@/lib/brand";
 import Brand from "./brand";
 
 const navigation = [
   {
-    label: "Dashboard",
+    label: "Dashboard", short: "Home",
     href: "/",
-    icon: LayoutDashboard,
+    icon: House,
   },
   {
-    label: "Muscle Groups",
+    label: "Muscle Groups", short: "Muscles",
     href: "/exercises",
     icon: Dumbbell,
   },
   {
-    label: "Training Insights",
+    label: "Training Insights", short: "Insights",
     href: "/insights",
     icon: ChartNoAxesCombined,
   },
   {
-    label: "Workout History",
+    label: "Workout History", short: "History",
     href: "/workouts",
     icon: History,
   },
@@ -69,27 +72,25 @@ function SignedInCard({
   name,
   email,
   initials,
-  compact = false,
 }: {
   name: string;
   email: string | null;
   initials: string;
-  compact?: boolean;
 }) {
   return (
     <section
       aria-label="Signed in account"
-      className={`rounded-2xl border border-border bg-background ${compact ? "p-3" : "p-4"}`}
+      className="rounded-2xl bg-background p-3.5"
     >
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
-          className={`flex shrink-0 items-center justify-center rounded-xl bg-brand font-bold text-brand-foreground ${compact ? "size-9 text-xs" : "size-10 text-sm"}`}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-sm font-bold text-brand"
         >
           {initials || "A"}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+          <p className="text-xs text-muted">
             Signed in as
           </p>
           <p className="truncate text-sm font-semibold" title={name}>
@@ -130,7 +131,7 @@ export default function AppShell({
   user: { name?: string | null; email?: string | null };
 }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const account = useOverlayState({ defaultOpen: false });
   const theme = useSyncExternalStore(
     subscribeToTheme,
     getThemeSnapshot,
@@ -180,165 +181,85 @@ export default function AppShell({
     document.cookie = `${THEME_KEY}=${nextTheme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   }
 
+  function navLink(item: (typeof navigation)[number], mobile = false) {
+    const active = pathname === item.href || pathname.startsWith(item.href + "/");
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={mobile
+          ? `relative flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${active ? "text-brand" : "text-muted"}`
+          : `flex items-center gap-3 rounded-xl px-4 py-3 font-medium transition-colors ${active ? "bg-brand/10 text-brand" : "text-muted hover:bg-background hover:text-foreground"}`}
+      >
+        <item.icon size={mobile ? 22 : 20} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+        {mobile ? item.short : item.label}
+      </Link>
+    );
+  }
+
+  const identity = <SignedInCard name={accountName} email={user.email ?? null} initials={accountInitials} />;
+  const signOut = (
+    <form action={logout}>
+      <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 font-medium text-muted hover:bg-background hover:text-foreground">
+        <LogOut size={19} aria-hidden /> Sign out
+      </button>
+    </form>
+  );
+
   return (
     <ToastContext.Provider value={{ showToast }}>
-      <div className="min-h-screen">
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface px-5 py-6 lg:flex">
-          <SignedInCard
-            name={accountName}
-            email={user.email ?? null}
-            initials={accountInitials}
-          />
-
-          <div className="mt-4">
-            <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
-              Workspace
-            </p>
-
-            <nav className="space-y-1">
-              {navigation.map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-3 ps-5 text-sm font-bold transition-colors ${
-                      isActive
-                        ? "bg-brand text-brand-foreground"
-                        : "text-muted hover:bg-background hover:text-foreground"
-                    }`}
-                  >
-                    <span className="w-5 text-center text-base" aria-hidden="true">
-                      <item.icon
-                        size={16}
-                        strokeWidth={1.8}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-
-          <div className="mt-auto rounded-2xl bg-background p-4">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-xl bg-surface text-lg">
-              ↗
-            </div>
-            <p className="text-sm font-semibold">
-              Consistency over intensity.
-            </p>
-            <p className="mt-1 text-xs leading-5 text-muted">
-              Small sessions add up. Keep showing up.
-            </p>
-          </div>
-
+      <div className="min-h-dvh">
+        <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-6 overflow-y-auto border-r border-border bg-surface p-5 lg:flex">
+          <div className="flex h-10 items-center px-2"><Brand /></div>
+          {identity}
+          <nav aria-label="Main" className="space-y-1">
+            {navigation.map(item => navLink(item))}
+          </nav>
+          <div className="mt-auto border-t border-border pt-3">{signOut}</div>
         </aside>
-
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur-md min-[360px]:px-4 sm:px-8">
-            <div className="flex items-center gap-2 min-[360px]:gap-3">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-label="Toggle navigation"
-                aria-expanded={menuOpen}
-                aria-controls="mobile-navigation"
-                className="flex size-10 items-center justify-center rounded-xl border border-border text-lg lg:hidden"
-              >
-                ☰
-              </button>
-
-              <Brand />
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 min-[360px]:gap-3">
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={
-                  theme === "dark"
-                    ? "Switch to light mode"
-                    : "Switch to dark mode"
-                }
-                title={
-                  theme === "dark"
-                    ? "Switch to light mode"
-                    : "Switch to dark mode"
-                }
-                className="flex size-10 items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:bg-border"
-              >
-                {theme === "dark" ? (
-                  <Sun size={18} strokeWidth={1.8} aria-hidden="true" />
-                ) : (
-                  <Moon size={18} strokeWidth={1.8} aria-hidden="true" />
-                )}
-              </button>
-
-              <form action={logout}>
+          <header className="app-header sticky top-0 z-20 bg-background/95 backdrop-blur-lg lg:border-b lg:border-border">
+            <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between px-4 sm:px-8 lg:h-20 lg:justify-end lg:gap-4 xl:px-12">
+              <div className="lg:hidden"><Brand /></div>
+              <div className="flex items-center gap-1">
                 <button
-                  type="submit"
-                  aria-label="Sign out"
-                  title="Sign out"
-                  className="flex size-9 items-center justify-center rounded-full border border-border bg-background text-muted outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                  type="button" onClick={toggleTheme}
+                  aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                  className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-foreground"
                 >
-                  <LogOut size={16} strokeWidth={1.8} aria-hidden="true" />
+                  {theme === "dark" ? <Sun size={21} aria-hidden /> : <Moon size={21} aria-hidden />}
                 </button>
-              </form>
+                <Modal state={account}>
+                  <Button isIconOnly variant="ghost" aria-label="Account" onPress={account.open} className="size-11 rounded-full lg:hidden">
+                    <CircleUserRound size={24} strokeWidth={1.75} aria-hidden />
+                  </Button>
+                  <Modal.Backdrop isDismissable>
+                    <Modal.Container size="sm" className="sheet">
+                      <Modal.Dialog aria-label="Account" className="gap-4 p-5">
+                        <Modal.Header>
+                          <Modal.Heading className="text-lg font-semibold">Account</Modal.Heading>
+                          <Modal.CloseTrigger />
+                        </Modal.Header>
+                        {identity}
+                        {signOut}
+                      </Modal.Dialog>
+                    </Modal.Container>
+                  </Modal.Backdrop>
+                </Modal>
+              </div>
+              <div className="hidden lg:block"><NewWorkoutModal onSaved={showToast} /></div>
             </div>
           </header>
-
-          {menuOpen && (
-            <nav
-              id="mobile-navigation"
-              className="fixed inset-x-0 top-[72px] z-30 max-h-[calc(100dvh-72px)] overflow-y-auto overscroll-contain border-b border-border bg-surface px-4 py-3 shadow-xl lg:hidden"
-            >
-              <div className="mb-3">
-                <SignedInCard
-                  name={accountName}
-                  email={user.email ?? null}
-                  initials={accountInitials}
-                  compact
-                />
-              </div>
-              {navigation.map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href ||
-                      pathname.startsWith(`${item.href}/`);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`block rounded-lg px-3 py-3 text-sm font-bold ${
-                      isActive
-                        ? "bg-brand text-brand-foreground"
-                        : "hover:bg-background"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-
-          <main className="mx-auto w-full max-w-[1600px] px-4 py-7 sm:px-8 sm:py-9 xl:px-10">
+          <main className="app-main mx-auto w-full max-w-7xl pt-3 sm:pt-6 lg:pt-8">
             {children}
           </main>
         </div>
-
+        <nav aria-label="Main" className="mobile-tabs fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t border-border bg-surface lg:hidden">
+          {navigation.slice(0, 2).map(item => navLink(item, true))}
+          <div className="flex justify-center"><NewWorkoutModal mobile onSaved={showToast} /></div>
+          {navigation.slice(2).map(item => navLink(item, true))}
+        </nav>
 
         {toast && (
           <div

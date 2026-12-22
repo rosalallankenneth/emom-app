@@ -1,3 +1,4 @@
+import { dashboardStats } from "../src/lib/dashboard-periods";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { trainingPeriod, trainingTrend } from "../src/lib/training-analytics";
@@ -58,4 +59,18 @@ test("monthly buckets cover leap days, idle months and an empty history", () => 
   const empty = trainingPeriod([], "2024-04-04", null);
   assert.equal(empty.daysPerWeek, 0);
   assert.deepEqual(trainingTrend(empty, "week"), []);
+});
+
+test("dashboard chart counts minutes once per entry and fills idle days and months", () => {
+  const entries = [
+    entry("2026-03-04"), entry("2026-03-03"), entry("2026-03-03", "CORE"),
+    entry("2026-03-01", "MULTIPLE"), entry("2026-01-30"),
+  ];
+  const month = dashboardStats(entries, "month", "2026-03-03");
+  assert.deepEqual(month.points.map(p => p.minutes), [10, 0, 20]);
+  assert.equal(month.days, 2);
+  const all = dashboardStats(entries, "all", "2026-03-03");
+  assert.deepEqual(all.points.map(p => p.minutes), [10, 0, 30]);
+  assert.equal(all.points.reduce((sum, point) => sum + point.minutes, 0), all.minutes);
+  assert.deepEqual(dashboardStats([], "all", "2026-03-03").points, []);
 });

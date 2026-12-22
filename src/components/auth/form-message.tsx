@@ -20,12 +20,12 @@ export default function FormMessage({
       className={`flex gap-3 rounded-xl border p-3.5 ${
         isError
           ? "border-danger/30 bg-danger/10"
-          : "border-brand/35 bg-brand/10"
+          : "border-[var(--positive)]/35 bg-[var(--positive)]/10"
       }`}
     >
       <span
         className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
-          isError ? "bg-danger/15 text-danger" : "bg-brand/20 text-brand"
+          isError ? "bg-danger/15 text-danger" : "bg-[var(--positive)]/20 text-[var(--positive)]"
         }`}
       >
         <Icon size={17} strokeWidth={2} aria-hidden="true" />
