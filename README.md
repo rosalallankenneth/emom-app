@@ -1,6 +1,10 @@
-# EMOM Tracker
+# Cadence
 
 A personal workout journal built with Next.js, Prisma, and PostgreSQL.
+Log one muscle group per entry, a date, 10–30 minutes including rests, and
+optional notes. Frequency counts distinct dates. Minutes include every entry.
+See the [workout migration and recovery guide](docs/workout-migration.md)
+for the original exercise mapping and verification steps.
 
 ## Authentication
 
@@ -31,7 +35,7 @@ Keep `AUTH_SECRET` private and use a different value for each environment. Do no
 Apply pending migrations and regenerate Prisma Client after checkout or schema changes:
 
 ```bash
-npx prisma migrate deploy
+npx prisma migrate deploy --config prisma7.config.ts
 npx prisma generate
 ```
 

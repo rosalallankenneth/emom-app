@@ -12,6 +12,8 @@ import { requireAuth } from "@/lib/require-auth";
 import { trainingTotals } from "@/lib/training-stats";
 import { workoutFields } from "@/lib/workout-validation";
 
+export const metadata = { title: "Workout History" };
+
 type SearchParams = Promise<{
   muscleGroup?: string;
   from?: string;

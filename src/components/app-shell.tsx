@@ -21,8 +21,9 @@ import {
   LogOut,
 } from "lucide-react";
 
-import NewWorkoutModal from "@/components/new-workout-modal";
 import { logout } from "@/actions/auth";
+import { THEME_KEY } from "@/lib/brand";
+import Brand from "./brand";
 
 const navigation = [
   {
@@ -31,7 +32,7 @@ const navigation = [
     icon: LayoutDashboard,
   },
   {
-    label: "Exercises",
+    label: "Muscle Groups",
     href: "/exercises",
     icon: Dumbbell,
   },
@@ -49,9 +50,11 @@ const navigation = [
 
 type Theme = "dark" | "light";
 
+const themeEvent = `${THEME_KEY}-change`;
+
 function subscribeToTheme(callback: () => void) {
-  window.addEventListener("emom-theme-change", callback);
-  return () => window.removeEventListener("emom-theme-change", callback);
+  window.addEventListener(themeEvent, callback);
+  return () => window.removeEventListener(themeEvent, callback);
 }
 
 function getThemeSnapshot(): Theme {
@@ -60,21 +63,6 @@ function getThemeSnapshot(): Theme {
 
 function getServerThemeSnapshot(): Theme {
   return "dark";
-}
-
-function Brand() {
-  return (
-    <Link href="/" className="flex items-center gap-3">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-brand text-lg font-black text-brand-foreground">
-        E
-      </div>
-
-      <div>
-        <p className="text-sm font-bold tracking-tight">EMOM</p>
-        <p className="text-xs text-muted">Training journal</p>
-      </div>
-    </Link>
-  );
 }
 
 function SignedInCard({
@@ -180,16 +168,16 @@ export default function AppShell({
       theme === "dark" ? "light" : "dark";
 
     document.documentElement.dataset.theme = nextTheme;
-    window.dispatchEvent(new Event("emom-theme-change"));
+    window.dispatchEvent(new Event(themeEvent));
 
     try {
-      localStorage.setItem("emom-theme", nextTheme);
+      localStorage.setItem(THEME_KEY, nextTheme);
     } catch {
       // The theme still changes for the current page if storage is unavailable.
     }
 
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `emom-theme=${nextTheme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    document.cookie = `${THEME_KEY}=${nextTheme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   }
 
   return (
@@ -255,8 +243,8 @@ export default function AppShell({
         </aside>
 
         <div className="lg:pl-64">
-          <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-md sm:px-8">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-20 flex h-[72px] items-center justify-between gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur-md min-[360px]:px-4 sm:px-8">
+            <div className="flex items-center gap-2 min-[360px]:gap-3">
               <button
                 type="button"
                 onClick={() => setMenuOpen((open) => !open)}
@@ -268,16 +256,10 @@ export default function AppShell({
                 ☰
               </button>
 
-              <div className="lg:hidden">
-                <Brand />
-              </div>
-
-              <div className="hidden lg:block">
-                <Brand />
-              </div>
+              <Brand />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 min-[360px]:gap-3">
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -357,7 +339,6 @@ export default function AppShell({
           </main>
         </div>
 
-        {pathname !== "/" && pathname !== "/workouts" && <NewWorkoutModal onSaved={showToast} />}
 
         {toast && (
           <div

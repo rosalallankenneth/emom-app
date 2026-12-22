@@ -1,15 +1,18 @@
 
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { APP_NAME, THEME_KEY } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  applicationName: APP_NAME,
+  appleWebApp: { title: APP_NAME },
   title: {
-    default: "EMOM Tracker",
-    template: "%s | EMOM Tracker",
+    default: `${APP_NAME} | Training journal`,
+    template: `%s | ${APP_NAME}`,
   },
   description:
-    "A personal training journal for tracking EMOM workouts and progress.",
+    `Track your training days, minutes, and muscle groups in ${APP_NAME}, your personal training journal.`,
 };
 
 export default async function RootLayout({
@@ -18,7 +21,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
-  const theme = cookieStore.get("emom-theme")?.value === "light" ? "light" : "dark";
+  // Honor the previous preference until the user next switches themes.
+  const preference = cookieStore.get(THEME_KEY) ?? cookieStore.get("emom-theme");
+  const theme = preference?.value === "light" ? "light" : "dark";
 
   return (
     <html lang="en" data-theme={theme}>

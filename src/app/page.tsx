@@ -1,8 +1,11 @@
 import AppShell from "@/components/app-shell";
 import DashboardOverview from "@/components/dashboard-overview";
 import { dashboardPeriod } from "@/lib/dashboard-periods";
-import { getDashboardData } from "@/lib/data/dashboard";
+import { getTrainingEntries } from "@/lib/data/training";
 import { requireAuth } from "@/lib/require-auth";
+import { APP_NAME } from "@/lib/brand";
+
+export const metadata = { title: `Dashboard | ${APP_NAME}` };
 
 export default async function DashboardPage({
   searchParams,
@@ -12,7 +15,7 @@ export default async function DashboardPage({
   const { period } = await searchParams;
   const initial = dashboardPeriod(Array.isArray(period) ? period[0] : period);
   const session = await requireAuth(initial === "month" ? "/" : `/?period=${initial}`);
-  const entries = await getDashboardData(session.user.id);
+  const entries = await getTrainingEntries(session.user.id);
 
   return (
     <AppShell user={session.user}>

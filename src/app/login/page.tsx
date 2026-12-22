@@ -4,6 +4,8 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getSafeRedirectTo } from "@/lib/safe-redirect";
 
+export const metadata = { title: "Sign in" };
+
 type LoginPageProps = {
   searchParams: Promise<{
     callbackUrl?: string | string[];

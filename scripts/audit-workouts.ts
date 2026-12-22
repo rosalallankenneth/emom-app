@@ -1,13 +1,14 @@
 import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import { Client } from "pg";
-import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS } from "../src/lib/muscle-groups";
+import { MUSCLE_GROUPS, MUSCLE_GROUP_LABELS, type MuscleGroup } from "../src/lib/muscle-groups";
+import { muscleWorkoutSchema } from "../src/lib/workout-validation";
 import { previewWorkout, reviewWorkout, type LegacyWorkout } from "../src/lib/workout-mapping";
 
 type Row = LegacyWorkout & {
   day: string;
   midnight: boolean;
-  alreadyMapped: boolean;
+  muscleGroup: MuscleGroup | null;
 };
 
 async function readWorkouts(userId: string, connectionString: string) {
@@ -22,7 +23,7 @@ async function readWorkouts(userId: string, connectionString: string) {
                w."workoutDate"::time = time '00:00' AS midnight,
                w.exercise, w."customExerciseName", w."durationMinutes",
                w."repsPerMinute", w."externalLoadKg", w.notes,
-               (to_jsonb(w)->>'muscleGroup') IS NOT NULL AS "alreadyMapped"
+               to_jsonb(w)->>'muscleGroup' AS "muscleGroup"
         FROM "WorkoutSession" w
         WHERE w."userId" = $1
         ORDER BY w."workoutDate", w."createdAt", w.id
@@ -38,18 +39,26 @@ async function readWorkouts(userId: string, connectionString: string) {
 
 function auditRow(row: Row) {
   const issues: string[] = [];
-  const preview = row.alreadyMapped ? null : previewWorkout(row);
-  if (row.alreadyMapped) issues.push("Already assigned a muscle group");
-  else issues.push(...reviewWorkout(row, preview));
+  const preview = row.muscleGroup ? null : previewWorkout(row);
+  const group = row.muscleGroup ?? preview?.group;
+  if (row.muscleGroup) {
+    const result = muscleWorkoutSchema.safeParse({
+      workoutDate: row.day, muscleGroup: row.muscleGroup,
+      durationMinutes: row.durationMinutes, notes: row.notes,
+    });
+    if (!result.success) issues.push("Check saved workout fields");
+  } else {
+    issues.push(...reviewWorkout(row, preview));
+  }
   if (!row.midnight) issues.push("Unexpected time component");
   return {
     day: row.day,
     exercise: row.customExerciseName || row.exercise,
     minutes: row.durationMinutes,
-    group: preview ? MUSCLE_GROUP_LABELS[preview.group] : null,
+    group: group ? MUSCLE_GROUP_LABELS[group] : null,
     appendToNotes: preview?.suffix ?? null,
     originalLength: row.notes?.length ?? 0,
-    proposedLength: preview ? (preview.notes?.length ?? 0) : null,
+    proposedLength: row.muscleGroup ? (row.notes?.length ?? 0) : (preview?.notes?.length ?? null),
     issues,
   };
 }
@@ -74,6 +83,7 @@ async function main() {
   const custom = rows.filter(row => row.exercise === "OTHER");
   const summary = {
     original: totals(entries),
+    assigned: rows.filter(row => row.muscleGroup !== null).length,
     mapped: totals(entries.filter(entry => entry.group !== null)),
     groups: MUSCLE_GROUPS.map(key => MUSCLE_GROUP_LABELS[key]).map(group => ({
       group, ...totals(entries.filter(entry => entry.group === group)),

@@ -52,18 +52,17 @@ export type LegacyWorkout = {
   notes: string | null;
 };
 
-// Only used while the live table still requires an exercise and lacks muscleGroup.
-// Preserve all legacy columns on edits. The backfill removes this line exactly once.
-export function stageNotes(id: string, group: MuscleGroup, notes: string | null) {
-  return `[emom:muscle:v1:${id}:${group}]\n${notes ?? ""}`;
+// Recognize transitional records in pre-migration snapshots only.
+function stagedPrefix(id: string, group: MuscleGroup) {
+  return `[emom:muscle:v1:${id}:${group}]\n`;
 }
 
 export function previewWorkout(row: LegacyWorkout) {
   if (row.notes?.startsWith(`[emom:muscle:v1:${row.id}:`)) {
     const notes = row.notes;
-    const group = MUSCLE_GROUPS.find(key => notes.startsWith(stageNotes(row.id, key, null)));
+    const group = MUSCLE_GROUPS.find(key => notes.startsWith(stagedPrefix(row.id, key)));
     if (!group) return null;
-    return { group, suffix: null, notes: notes.slice(stageNotes(row.id, group, null).length) || null };
+    return { group, suffix: null, notes: notes.slice(stagedPrefix(row.id, group).length) || null };
   }
   const { exercise, customExerciseName, repsPerMinute, externalLoadKg } = row;
   let group: MuscleGroup | undefined;

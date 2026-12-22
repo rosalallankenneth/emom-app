@@ -2,7 +2,7 @@ export function getSafeRedirectTo(value?: string) {
   if (!value) return "/";
 
   try {
-    const baseUrl = "https://emom.invalid";
+    const baseUrl = "https://cadence.invalid";
     const url = new URL(value, baseUrl);
 
     if (url.origin !== baseUrl || !url.pathname.startsWith("/")) {

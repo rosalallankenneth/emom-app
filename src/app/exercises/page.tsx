@@ -1,50 +1,17 @@
-
-import { prisma } from "@/lib/prisma";
-import ExerciseAnalytics, {
-  type ExerciseSession,
-} from "@/components/exercise-analytics";
 import AppShell from "@/components/app-shell";
+import MuscleGroups from "@/components/muscle-groups";
+import { getTrainingEntries } from "@/lib/data/training";
 import { requireAuth } from "@/lib/require-auth";
 
-export default async function ExercisesPage() {
+export const metadata = { title: "Muscle Groups" };
+
+export default async function MuscleGroupsPage() {
   const session = await requireAuth("/exercises");
-
-  const [records, generatedAt] = await Promise.all([
-    prisma.workoutSession.findMany({
-      where: { userId: session.user.id, exercise: { not: "OTHER" } },
-      select: {
-        id: true,
-        exercise: true,
-        workoutDate: true,
-        durationMinutes: true,
-        repsPerMinute: true,
-        externalLoadKg: true,
-        createdAt: true,
-      },
-      orderBy: [
-        { workoutDate: "asc" },
-        { createdAt: "asc" },
-      ],
-    }),
-    Promise.resolve(new Date().toISOString()),
-  ]);
-
-  const sessions: ExerciseSession[] = records.map((session) => ({
-    id: session.id,
-    exercise: session.exercise,
-    workoutDate: session.workoutDate.toISOString().slice(0, 10),
-    durationMinutes: session.durationMinutes,
-    repsPerMinute: session.repsPerMinute ?? 0,
-    externalLoadKg: session.externalLoadKg,
-    createdAt: session.createdAt.toISOString(),
-  }));
+  const entries = await getTrainingEntries(session.user.id);
 
   return (
     <AppShell user={session.user}>
-      <ExerciseAnalytics
-        sessions={sessions}
-        generatedAt={generatedAt}
-      />
+      <MuscleGroups entries={entries} serverDate={new Date().toISOString().slice(0, 10)} />
     </AppShell>
   );
 }

@@ -5,5 +5,5 @@ import NewWorkoutModal from "./new-workout-modal";
 
 export default function InlineNewWorkout() {
   const { showToast } = useAppToast();
-  return <NewWorkoutModal inline onSaved={showToast} />;
+  return <NewWorkoutModal onSaved={showToast} />;
 }

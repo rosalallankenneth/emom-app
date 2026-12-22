@@ -1,9 +1,32 @@
 # Workout migration audit and recovery
 
+## Phase 6 completed on 2026-12-22
+
+The live database has migration `20261221160000_add_muscle_groups`. All 86
+reviewed workouts were assigned in the same transaction as the schema change.
+Prisma recorded the migration as applied and confirmed all six migrations
+were current. The app now reads and writes `muscleGroup` directly. Keep the
+legacy columns intact for historical reference.
+
+The pre-migration backup is in the Windows user's private folder
+`%LOCALAPPDATA%\EMOM-Backups\phase6-20261222-0819`. Keep these files private.
+
+- `public.dump` is a PostgreSQL custom-format archive of all seven application
+  tables in the public schema, including authentication data. It excludes
+  Supabase-managed schemas.
+- `workouts.json` contains the original workout rows, ordered by ID, from
+  the same snapshot. `counts.json` contains the table counts.
+
+An isolated restore matched all table counts and every original workout
+field before conversion. The recovery rehearsal reproduced those original
+rows. After conversion, the app returned the reviewed totals below, every
+expected note and all ten filtered histories. The post-migration rehearsal
+changed zero rows on both runs. Never reapply the migration to this database.
+
+## Read-only checks
+
 The audit previews one account. The rehearsal runs the schema migration and
 conversion on an in-memory PostgreSQL copy. Neither command writes to Supabase.
-
-## Repeat the preview
 
 Run from the project root with the app's existing `DATABASE_URL` in `.env`.
 Use the intended account's exact User ID in the current PowerShell session.
@@ -15,7 +38,9 @@ npm run audit:workouts
 npm run preview:workouts
 ```
 
-The first command after setting the ID prints totals. The second also replaces
+The first command after setting the ID prints totals. Compare `assigned`
+with the entry count to verify coverage. Saved groups take precedence over
+legacy fields. The second command also replaces
 the local, Git-ignored [.workout-audit/preview.json](../.workout-audit/preview.json).
 It contains workout dates, names, proposed note additions and lengths, but omits
 the original note text and account and workout IDs. Treat it as private.
@@ -53,10 +78,10 @@ exact matches, including the two original spellings “Diamong Pushups” and
 “Lateral Raises and Rare Delt Flyes”. Unknown names need review. Never assign
 an unknown movement to Multiple by default.
 
-The preview keeps existing notes character for character, adds a blank line
-when there is existing text, then appends the original movement and any
-recorded reps/min and load. Nine entries already contain notes. The longest
-projected note is 68 characters. Never truncate a longer future note.
+The original conversion kept existing notes character for character, added a blank line
+where there was existing text, then appended the original movement and any
+recorded reps/min and load. Nine entries already contained notes. The longest
+resulting note was 68 characters. Never truncate a longer future note.
 
 ## Rehearse the conversion
 
@@ -64,7 +89,9 @@ With the same account ID set, run `npm run rehearse:workouts`. This reads
 the account's full workout rows in a read-only transaction, then closes the
 source connection. Only the in-memory copy receives writes. It recreates the
 prior schema from the migration history, loads the selected rows, adds two
-unrelated test workouts and applies the new [schema migration](../prisma/migrations/20261221160000_add_muscle_groups/migration.sql).
+unrelated test workouts and applies the [schema migration](../prisma/migrations/20261221160000_add_muscle_groups/migration.sql).
+For snapshots containing assigned groups, it applies the migration before
+loading the rows to preserve their assignments.
 Account credentials and other accounts' data are never copied.
 
 The [conversion](../scripts/convert-workouts.ts) locks the selected workouts
@@ -83,26 +110,14 @@ The database requires an exercise or a muscle group during the transition.
 Group-based validation requires a fixed group, a real date and 10–30 whole
 minutes. Notes are optional and allow 2,000 characters.
 
-## Logging during the transition
+## Historical transition format
 
-Phase 3 reads old records through the same mapping as the preview. Opening
-history does not write to the database. Unrecognized entries appear as
-Unassigned until reviewed. Edits keep the original exercise, custom name,
-reps and external load columns intact.
+Before Phase 6, new workouts used OTHER and stored a temporary first line
+in notes with the format `[emom:muscle:v1:<workout ID>:<group>]`. The
+conversion helper recognizes that format in old snapshots. Current app
+writes never generate it. Edits preserve original exercise metadata.
 
-While the database lacks the group column, new records use the existing
-OTHER value. New and edited records store a temporary first line in notes
-with the format `[emom:muscle:v1:<workout ID>:<group>]`. The app hides this
-line. Avoid editing these rows with a previous app version, which would
-display the line and could remove the assignment. The backfill reads the
-group, removes only the matching first line and keeps the user-visible notes
-without appending exercise details again. Re-run the preview before migration.
-
-Once the column exists, writes use it directly. Keep the compatibility reader
-until all staged workouts have been converted and verified. After that, remove
-the schema check and transitional writes in the workout data module.
-
-## Before live changes
+## Checklist for any remaining legacy databases
 
 1. Rehearse the conversion and recovery on an isolated copy first. Confirm
    the target project and account. Pause workout writes during the live

@@ -1,23 +1,8 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import type { MuscleGroup } from "@/lib/muscle-groups";
 import type { MuscleWorkout } from "@/lib/workout-validation";
-import { previewWorkout, stageNotes } from "@/lib/workout-mapping";
-
-// Remove the legacy branch after the Phase 6 cutover. Never retry failed writes
-// against a different schema. Check before each operation so a deploy can switch.
-async function hasMuscleGroup() {
-  const [result] = await prisma.$queryRaw<{ available: boolean }[]>`
-    SELECT EXISTS (
-      SELECT FROM pg_attribute
-      WHERE attrelid = '"WorkoutSession"'::regclass
-        AND attname = 'muscleGroup' AND NOT attisdropped
-    ) AS available
-  `;
-  return result.available;
-}
 
 export type HistoryWorkout = Omit<MuscleWorkout, "muscleGroup"> & {
   id: string;
@@ -29,10 +14,10 @@ export async function getWorkoutHistory(
   filters: { muscleGroup?: MuscleGroup; from?: string; to?: string } = {},
 ): Promise<HistoryWorkout[]> {
   const { muscleGroup, from, to } = filters;
-  const available = await hasMuscleGroup();
   const rows = await prisma.workoutSession.findMany({
     where: {
       userId,
+      muscleGroup,
       workoutDate: {
         gte: from ? new Date(from) : undefined,
         lt: to ? new Date(Date.parse(to) + 86_400_000) : undefined,
@@ -40,46 +25,28 @@ export async function getWorkoutHistory(
     },
     select: {
       id: true,
-      muscleGroup: available,
+      muscleGroup: true,
       workoutDate: true,
       durationMinutes: true,
       notes: true,
-      exercise: true,
-      customExerciseName: true,
-      repsPerMinute: true,
-      externalLoadKg: true,
     },
     orderBy: [{ workoutDate: "desc" }, { createdAt: "desc" }, { id: "desc" }],
   });
 
-  const workouts = rows.map((row): HistoryWorkout => {
-    const legacy = row.muscleGroup ? null : previewWorkout(row);
-    return {
-      id: row.id,
-      muscleGroup: row.muscleGroup ?? legacy?.group ?? null,
-      notes: legacy ? legacy.notes : row.notes,
-      workoutDate: row.workoutDate.toISOString().slice(0, 10),
-      durationMinutes: row.durationMinutes,
-    };
-  });
-  // Filter after mapping to include entries that haven't been backfilled yet.
-  return muscleGroup ? workouts.filter(row => row.muscleGroup === muscleGroup) : workouts;
+  return rows.map(row => ({
+    ...row,
+    workoutDate: row.workoutDate.toISOString().slice(0, 10),
+  }));
 }
 
 export async function saveWorkout(userId: string, workout: MuscleWorkout, editId?: string) {
-  const id = editId ?? randomUUID();
   const { muscleGroup, notes, durationMinutes, workoutDate } = workout;
-  const available = await hasMuscleGroup();
-  const data = {
-    workoutDate: new Date(workoutDate),
-    durationMinutes,
-    ...(available ? { muscleGroup, notes } : { notes: stageNotes(id, muscleGroup, notes) }),
-  };
+  const data = { muscleGroup, notes, durationMinutes, workoutDate: new Date(workoutDate) };
 
   if (editId !== undefined) {
     // Keep original exercise metadata intact, including on reassignment.
     const result = await prisma.workoutSession.updateMany({
-      where: { id, userId },
+      where: { id: editId, userId },
       data,
     });
     return result.count === 1;
@@ -87,7 +54,7 @@ export async function saveWorkout(userId: string, workout: MuscleWorkout, editId
 
   await prisma.workoutSession.create({
     select: { id: true },
-    data: { ...data, id, userId, ...(available ? {} : { exercise: "OTHER" }) },
+    data: { ...data, userId },
   });
   return true;
 }

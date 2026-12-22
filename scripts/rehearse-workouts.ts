@@ -36,6 +36,9 @@ async function prepareCopy(copy: PGlite, userId: string, snapshot: SnapshotRow[]
   }
   // No account details or authentication data are copied.
   await copy.query(`INSERT INTO "User" (id) VALUES ($1), ('other-owner')`, [userId]);
+  // Migrated rows can have no exercise and must retain their assigned group.
+  const hasAssignments = snapshot.some(row => row.muscleGroup !== null);
+  if (hasAssignments) await applyMigration(copy, migration);
   await copy.query(`
     INSERT INTO "WorkoutSession"
     SELECT * FROM jsonb_populate_recordset(NULL::"WorkoutSession", $1::jsonb)
@@ -45,7 +48,7 @@ async function prepareCopy(copy: PGlite, userId: string, snapshot: SnapshotRow[]
     VALUES ('unowned', NULL, 'DIPS', CURRENT_DATE, now()),
            ('other', 'other-owner', 'PUSH_UPS', CURRENT_DATE, now())
   `);
-  await applyMigration(copy, migration);
+  if (!hasAssignments) await applyMigration(copy, migration);
   assert.ok(isDeepStrictEqual(await readSnapshot(copy, userId), snapshot),
     "Schema migration or copy changed source values.");
 }

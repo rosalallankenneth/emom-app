@@ -1,11 +1,15 @@
-
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { ExerciseSession } from "./exercise-analytics/analytics-utils";
-import { formatDate } from "./exercise-analytics/analytics-utils";
+import type { TrainingEntry } from "@/lib/training-stats";
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString("en-PH", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  });
+}
 
 type ActivityDay = {
   date: string;
@@ -75,7 +79,7 @@ function ActivityTooltip({
         {day.future
           ? "Upcoming date"
           : `${day.minutes} min trained · ${day.count} ${
-              day.count === 1 ? "session" : "sessions"
+              day.count === 1 ? "entry" : "entries"
             }`}
       </p>
     </div>,
@@ -84,9 +88,10 @@ function ActivityTooltip({
 }
 
 export default function TrainingActivityCalendar({
-  sessions,
+  entries, today,
 }: {
-  sessions: ExerciseSession[];
+  entries: TrainingEntry[];
+  today: string;
 }) {
   const [activeTooltip, setActiveTooltip] = useState<{
     day: ActivityDay;
@@ -98,39 +103,41 @@ export default function TrainingActivityCalendar({
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    container.scrollLeft = container.scrollWidth;
+    // Keep the newest week in view if the viewport narrows during layout.
+    let pinned = true;
+    const trackPosition = () => {
+      pinned = container.scrollWidth - container.scrollLeft - container.clientWidth <= 1;
+    };
+    const align = () => {
+      if (pinned) container.scrollLeft = container.scrollWidth;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(container);
+    container.addEventListener("scroll", trackPosition);
+    return () => {
+      observer.disconnect();
+      container.removeEventListener("scroll", trackPosition);
+    };
   }, []);
 
   const calendar = useMemo(() => {
-    const today = new Date();
-    const todayKey = [
-      today.getFullYear(),
-      String(today.getMonth() + 1).padStart(2, "0"),
-      String(today.getDate()).padStart(2, "0"),
-    ].join("-");
-
-    const end = new Date(
-      Date.UTC(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate(),
-      ),
-    );
+    const end = new Date(today);
 
     // Complete the final week through Saturday.
     end.setUTCDate(end.getUTCDate() + (6 - end.getUTCDay()));
 
-    // Start on Sunday, approximately 12 months earlier.
+    // Include exactly 52 Sunday-to-Saturday columns.
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - 363);
-    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
 
     const activity = new Map<
       string,
       { count: number; minutes: number }
     >();
 
-    for (const session of sessions) {
+    for (const session of entries) {
+      if (session.workoutDate > today) continue;
       const current = activity.get(session.workoutDate) ?? {
         count: 0,
         minutes: 0,
@@ -162,7 +169,7 @@ export default function TrainingActivityCalendar({
               : value.minutes < 30
                 ? 2
                 : 3,
-        future: key > todayKey,
+        future: key > today,
       });
     }
 
@@ -194,14 +201,10 @@ export default function TrainingActivityCalendar({
       }
     });
 
-    return { weeks, monthLabels };
-  }, [sessions]);
-
-  const totalSessions = sessions.length;
-  const totalMinutes = sessions.reduce(
-    (total, session) => total + session.durationMinutes,
-    0,
-  );
+    const trained = days.filter(day => day.minutes > 0);
+    const minutes = trained.reduce((sum, day) => sum + day.minutes, 0);
+    return { weeks, monthLabels, minutes, trainedDays: trained.length };
+  }, [entries, today]);
 
   const colors = [
     "bg-surface border border-border",
@@ -211,27 +214,27 @@ export default function TrainingActivityCalendar({
   ];
 
   return (
-    <section className="min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+    <section className="min-w-0 rounded-2xl border border-border bg-surface p-3.5 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold">Training Activity</h2>
-          <p className="mt-1 text-sm text-muted">
-            Your workout consistency over the past year
+          <h2 className="text-base font-semibold tracking-tight sm:text-lg">Training activity</h2>
+          <p className="mt-1 text-xs text-muted">
+            All groups · Last 52 weeks
           </p>
         </div>
 
         <div className="text-right">
           <p className="text-xl font-semibold tabular-nums">
-            {totalSessions}
+            {calendar.trainedDays}
           </p>
-          <p className="text-xs text-muted">total sessions</p>
+          <p className="text-xs text-muted">training days</p>
         </div>
       </div>
 
       <div ref={scrollContainerRef} className="mt-6 overflow-x-auto pb-2">
-        <div className="min-w-[900px] sm:min-w-full">
+        <div className="min-w-[1122px] sm:min-w-[760px]">
           <div className="mb-2 flex gap-3 text-xs text-muted">
-            <span className="w-6 shrink-0" aria-hidden="true" />
+            <span className="sticky left-0 z-10 w-6 shrink-0 bg-surface" aria-hidden="true" />
             <div
               className="grid flex-1 gap-1.5 sm:gap-1"
               style={{
@@ -253,7 +256,7 @@ export default function TrainingActivityCalendar({
           </div>
 
           <div className="flex gap-3">
-            <div className="grid w-6 shrink-0 grid-rows-7 gap-1.5 text-[10px] text-muted sm:gap-1">
+            <div className="sticky left-0 z-10 grid w-6 shrink-0 grid-rows-7 items-center gap-1.5 bg-surface text-[10px] leading-none text-muted sm:gap-1">
               <span>Sun</span>
               <span />
               <span>Tue</span>
@@ -272,7 +275,7 @@ export default function TrainingActivityCalendar({
               {calendar.weeks.map((week, weekIndex) => (
                 <div
                   key={weekIndex}
-                  className="grid grid-rows-7 gap-1.5 sm:gap-1"
+                  className="grid grid-cols-1 grid-rows-7 gap-1.5 sm:gap-1"
                 >
                   {week.map((day) => (
                     <div
@@ -289,6 +292,7 @@ export default function TrainingActivityCalendar({
                     >
                       <div
                         tabIndex={day.future ? -1 : 0}
+                        onClick={event => event.currentTarget.focus()}
                         onFocus={(event) =>
                           setActiveTooltip({
                             day,
@@ -298,7 +302,7 @@ export default function TrainingActivityCalendar({
                         onBlur={() => setActiveTooltip(null)}
                         aria-label={`${formatDate(day.date)}: ${day.minutes} minutes trained, ${
                           day.count
-                        } ${day.count === 1 ? "session" : "sessions"}`}
+                        } ${day.count === 1 ? "entry" : "entries"}`}
                         className={`h-full w-full rounded-[3px] outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${colors[day.level]} ${
                           day.future ? "opacity-30" : ""
                         }`}
@@ -321,7 +325,7 @@ export default function TrainingActivityCalendar({
       )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
-        <span>{totalMinutes.toLocaleString()} minutes trained all-time</span>
+        <span>{calendar.minutes.toLocaleString()} min trained</span>
 
         <div className="flex items-center gap-2">
           <span>Less</span>

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Dumbbell } from "lucide-react";
+import Brand from "@/components/brand";
+import { APP_NAME } from "@/lib/brand";
 
 export default function AuthCard({
   mode,
@@ -21,19 +23,11 @@ export default function AuthCard({
       </div>
 
       <div className="relative w-full max-w-md">
-        <Link href="/" className="mx-auto mb-8 flex w-fit items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-brand text-lg font-black text-brand-foreground">
-            E
-          </span>
-          <span>
-            <span className="block text-sm font-bold tracking-tight">EMOM</span>
-            <span className="block text-xs text-muted">Training journal</span>
-          </span>
-        </Link>
+        <Brand centered />
 
         <p className="mb-5 flex items-center justify-center gap-2 text-xs font-medium text-muted">
           <Dumbbell size={14} className="text-brand" aria-hidden="true" />
-          <span>Log sessions. Build consistency.</span>
+          <span>Train consistently. Progress naturally.</span>
           <span className="flex gap-1" aria-hidden="true">
             <span className="size-1 rounded-full bg-brand/40" />
             <span className="size-1 rounded-full bg-brand/70" />
@@ -75,7 +69,7 @@ export default function AuthCard({
             </div>
           ) : (
             <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
-              {isLogin ? "New to EMOM?" : "Already have an account?"}{" "}
+              {isLogin ? `New to ${APP_NAME}?` : "Already have an account?"}{" "}
               <Link
                 href={isLogin ? "/register" : "/login"}
                 className="font-semibold text-foreground underline decoration-brand underline-offset-4 hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
